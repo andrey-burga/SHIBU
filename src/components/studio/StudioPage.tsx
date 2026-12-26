@@ -1,6 +1,7 @@
 import { useState, useEffect, useRef, useCallback } from 'react';
 import { Check, X } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext';
+import { createBlankProject } from '../../data/blankProject';
 import type {
   BrandKit,
   CanvasElement,
@@ -61,6 +62,7 @@ export function StudioPage({ initialProject, onBackHome }: StudioPageProps) {
   const [zoom, setZoom] = useState<number>(initialProject.format === '9:16' ? 0.28 : 0.34);
   const [showGuides, setShowGuides] = useState(false);
   const [showSafeZones, setShowSafeZones] = useState(false);
+  const [leftPanelCollapsed, setLeftPanelCollapsed] = useState(false);
   const [previewOpen, setPreviewOpen] = useState(false);
   const [brandKit, setBrandKit] = useState<BrandKit>(
     () => initialProject.brandKit || loadBrandKit()
@@ -411,6 +413,19 @@ export function StudioPage({ initialProject, onBackHome }: StudioPageProps) {
     setSelectedElementId(null);
     setZoom(nextProject.format === '9:16' ? 0.28 : 0.34);
     showToast(`Plantilla «${template.name}» cargada.`);
+  };
+
+  const handleStartBlank = (format: FormatId) => {
+    const blank = createBlankProject(format);
+    setProject(blank);
+    setHistory([blank]);
+    setHistoryIndex(0);
+    setCloudProjectId(null);
+    setCloudDirty(true);
+    setActiveSlideIndex(0);
+    setSelectedElementId(null);
+    setZoom(format === '9:16' ? 0.28 : 0.34);
+    showToast(`Carrusel en blanco (${format}) · 3 diapositivas.`);
   };
 
   const handleChangeFormat = (format: FormatId) => {
@@ -801,7 +816,7 @@ export function StudioPage({ initialProject, onBackHome }: StudioPageProps) {
         exportState={exportState}
       />
 
-      <div className="flex-1 flex min-h-0 overflow-hidden">
+      <div className="flex-1 flex min-w-0 min-h-0 overflow-hidden">
         <StudioLeftPanel
           activeTab={activeTab}
           onTabChange={setActiveTab}
@@ -823,6 +838,9 @@ export function StudioPage({ initialProject, onBackHome }: StudioPageProps) {
           onNotify={showToast}
           onAddElement={handleAddElement}
           onLoadTemplate={handleLoadTemplate}
+          onStartBlank={handleStartBlank}
+          collapsed={leftPanelCollapsed}
+          onToggleCollapse={() => setLeftPanelCollapsed((c) => !c)}
           onChangeFormat={handleChangeFormat}
           onUpdateSlideBg={(backgroundColor, paperTexture) =>
             commitChange((prev) => ({

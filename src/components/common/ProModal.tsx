@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { Check, Cloud, Loader2, LogOut, X } from 'lucide-react';
+import { APP_VERSION } from '../../config/version';
 import { useAuth } from '../../context/AuthContext';
 
 interface ProModalProps {
@@ -281,6 +282,10 @@ export function ProModal({
             </div>
           </div>
         )}
+
+        <p className="mt-4 text-center font-mono text-[10px] tracking-[0.06em] text-[#9A9790]">
+          SHIBUI · {APP_VERSION}
+        </p>
       </div>
     </div>
   );

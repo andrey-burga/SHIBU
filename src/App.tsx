@@ -3,6 +3,7 @@ import { ProModal } from './components/common/ProModal';
 import { LandingPage } from './components/landing/LandingPage';
 import { StudioPage } from './components/studio/StudioPage';
 import { AuthProvider, useAuth } from './context/AuthContext';
+import { createBlankProject } from './data/blankProject';
 import { SHIBUI_TEMPLATES } from './data/templates';
 import type { AppRoute, CarouselProject, TemplateDefinition } from './types/shibui';
 import { loadGuestProject, saveGuestProject } from './utils/storage';
@@ -70,6 +71,12 @@ function AppShell() {
     navigate('studio');
   };
 
+  const handleStartBlank = () => {
+    const blank = createBlankProject('4:5');
+    setActiveProject(blank);
+    navigate('studio');
+  };
+
   const openTemplateInStudio = (template: TemplateDefinition) => {
     const fresh = template.createProject();
     setActiveProject(fresh);
@@ -102,6 +109,7 @@ function AppShell() {
     <div key="route-landing" className="shibui-view-enter">
       <LandingPage
         onOpenStudio={handleOpenStudio}
+        onStartBlank={handleStartBlank}
         onSelectTemplate={handleSelectTemplate}
         onOpenPro={() => {
           setLockedTemplate(null);

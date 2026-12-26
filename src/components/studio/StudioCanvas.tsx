@@ -339,7 +339,7 @@ export function StudioCanvas({
 
   return (
     <main
-      className="flex-1 overflow-auto shibui-scroll bg-[#EAE6DE] relative flex items-start justify-center p-10 md:p-14"
+      className="flex-1 min-w-0 overflow-auto shibui-scroll bg-[#EAE6DE] relative flex items-start px-12 sm:px-16 py-12 md:py-14"
       onPointerDown={() => {
         setEditingTextId(null);
         onSelectElement(null);
@@ -350,7 +350,7 @@ export function StudioCanvas({
     >
       <div
         key={viewMode}
-        className="shibui-canvas-mode relative shrink-0 my-auto"
+        className="shibui-canvas-mode relative shrink-0 mx-auto my-auto"
         style={{
           width: `${worldWidth * zoom}px`,
           height: `${(slideHeight + 68) * zoom}px`,

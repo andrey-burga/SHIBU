@@ -1,10 +1,13 @@
 import { useState, useRef, useMemo } from 'react';
 import {
   BookmarkCheck,
+  FilePlus2,
   Image as ImageIcon,
   LayoutTemplate,
   Link2,
   Palette,
+  PanelLeftClose,
+  PanelLeftOpen,
   Shapes,
   Type,
   Upload,
@@ -48,9 +51,12 @@ interface StudioLeftPanelProps {
   onNotify?: (message: string, isError?: boolean) => void;
   onAddElement: (element: CanvasElement) => void;
   onLoadTemplate: (template: TemplateDefinition) => void;
+  onStartBlank: (format: FormatId) => void;
   onChangeFormat: (format: FormatId) => void;
   onUpdateSlideBg: (color: string, texture?: boolean) => void;
   onApplyBgAll: (color: string, texture?: boolean) => void;
+  collapsed: boolean;
+  onToggleCollapse: () => void;
 }
 
 const TABS: { id: ToolTab; label: string; icon: typeof LayoutTemplate; isPro?: boolean }[] = [
@@ -79,9 +85,12 @@ export function StudioLeftPanel({
   onNotify,
   onAddElement,
   onLoadTemplate,
+  onStartBlank,
   onChangeFormat,
   onUpdateSlideBg,
   onApplyBgAll,
+  collapsed,
+  onToggleCollapse,
 }: StudioLeftPanelProps) {
   const [urlInput, setUrlInput] = useState('');
   const [uploadError, setUploadError] = useState<string | null>(null);
@@ -181,34 +190,54 @@ export function StudioLeftPanel({
       {/* Vertical icon rail */}
       <nav
         aria-label="Herramientas del estudio"
-        className="w-[68px] border-r border-[#E5E2DC] bg-[#FAF9F6] flex flex-col items-center py-3 gap-1 shrink-0"
+        className="w-[68px] border-r border-[#E5E2DC] bg-[#FAF9F6] flex flex-col items-center justify-between py-3 shrink-0"
       >
-        {TABS.map(({ id, label, icon: Icon, isPro }) => {
-          const active = activeTab === id;
-          return (
-            <button
-              key={id}
-              type="button"
-              onClick={() => onTabChange(id)}
-              className={`relative w-[56px] py-2.5 flex flex-col items-center justify-center gap-1 transition-colors cursor-pointer ${
-                active
-                  ? 'bg-[#FFFFFF] text-[#141413] border border-[#E5E2DC]'
-                  : 'text-[#6E6D6A] hover:text-[#141413] hover:bg-[#F1EEE8] border border-transparent'
-              }`}
-            >
-              {isPro && (
-                <span className="absolute top-0.5 right-0.5 text-[7px] font-mono font-medium leading-none tracking-[0.06em] px-1 py-0.5 bg-[#141413] text-[#FAF9F6]">
-                  PRO
-                </span>
-              )}
-              <Icon className="w-[18px] h-[18px]" strokeWidth={active ? 1.85 : 1.5} />
-              <span className="text-[10px] font-medium leading-none">{label}</span>
-            </button>
-          );
-        })}
+        <div className="flex flex-col items-center gap-1">
+          {TABS.map(({ id, label, icon: Icon, isPro }) => {
+            const active = activeTab === id && !collapsed;
+            return (
+              <button
+                key={id}
+                type="button"
+                onClick={() => {
+                  onTabChange(id);
+                  if (collapsed) onToggleCollapse();
+                }}
+                className={`relative w-[56px] py-2.5 flex flex-col items-center justify-center gap-1 transition-colors cursor-pointer ${
+                  active
+                    ? 'bg-[#FFFFFF] text-[#141413] border border-[#E5E2DC]'
+                    : 'text-[#6E6D6A] hover:text-[#141413] hover:bg-[#F1EEE8] border border-transparent'
+                }`}
+              >
+                {isPro && (
+                  <span className="absolute top-0.5 right-0.5 text-[7px] font-mono font-medium leading-none tracking-[0.06em] px-1 py-0.5 bg-[#141413] text-[#FAF9F6]">
+                    PRO
+                  </span>
+                )}
+                <Icon className="w-[18px] h-[18px]" strokeWidth={active ? 1.85 : 1.5} />
+                <span className="text-[10px] font-medium leading-none">{label}</span>
+              </button>
+            );
+          })}
+        </div>
+
+        <button
+          type="button"
+          onClick={onToggleCollapse}
+          title={collapsed ? 'Expandir panel lateral' : 'Colapsar panel lateral'}
+          aria-label={collapsed ? 'Expandir panel lateral' : 'Colapsar panel lateral'}
+          className="w-[44px] h-9 flex items-center justify-center text-[#6E6D6A] hover:text-[#141413] hover:bg-[#F1EEE8] transition-colors cursor-pointer"
+        >
+          {collapsed ? (
+            <PanelLeftOpen className="w-4 h-4" strokeWidth={1.6} />
+          ) : (
+            <PanelLeftClose className="w-4 h-4" strokeWidth={1.6} />
+          )}
+        </button>
       </nav>
 
       {/* Drawer content */}
+      {!collapsed && (
       <div
         key={activeTab}
         className="shibui-panel-enter w-[264px] xl:w-[280px] overflow-y-auto shibui-scroll p-4 flex flex-col gap-5"
@@ -244,6 +273,15 @@ export function StudioLeftPanel({
                   );
                 })}
               </div>
+
+              <button
+                type="button"
+                onClick={() => onStartBlank(project.format)}
+                className="w-full mt-2.5 inline-flex items-center justify-center gap-2 py-2 px-3 border border-dashed border-[#C7C2B8] bg-[#FAF9F6] hover:border-[#141413] hover:bg-[#FFFFFF] text-xs font-medium text-[#141413] transition-colors cursor-pointer"
+              >
+                <FilePlus2 className="w-3.5 h-3.5 shrink-0" strokeWidth={1.65} />
+                <span>En blanco ({project.format})</span>
+              </button>
             </div>
 
             <div className="border-t border-[#E5E2DC] pt-4">
@@ -1048,6 +1086,7 @@ export function StudioLeftPanel({
           />
         )}
       </div>
+      )}
     </aside>
   );
 }

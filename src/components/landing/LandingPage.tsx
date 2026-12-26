@@ -1,5 +1,6 @@
 import { useMemo, useState } from 'react';
-import { ArrowRight, ArrowUpRight } from 'lucide-react';
+import { ArrowRight, ArrowUpRight, Check } from 'lucide-react';
+import { APP_VERSION } from '../../config/version';
 import { SHIBUI_TEMPLATES } from '../../data/templates';
 import {
   TEMPLATE_CATEGORIES,
@@ -12,6 +13,7 @@ import { SlideMiniPreview } from './SlideMiniPreview';
 
 interface LandingPageProps {
   onOpenStudio: () => void;
+  onStartBlank: () => void;
   onSelectTemplate: (template: TemplateDefinition) => void;
   onOpenPro: () => void;
   hasSavedDraft: boolean;
@@ -43,6 +45,7 @@ const ESSENCES = [
 
 export function LandingPage({
   onOpenStudio,
+  onStartBlank,
   onSelectTemplate,
   onOpenPro,
   hasSavedDraft,
@@ -117,12 +120,13 @@ export function LandingPage({
                   <ArrowRight className="w-4 h-4" strokeWidth={1.75} />
                 </button>
 
-                <a
-                  href="#plantillas"
-                  className="inline-flex items-center gap-2 px-5 py-3.5 border border-[#D4D0C8] bg-transparent text-[#141413] text-sm font-medium hover:border-[#141413] transition-colors whitespace-nowrap"
+                <button
+                  type="button"
+                  onClick={onStartBlank}
+                  className="inline-flex items-center gap-2 px-5 py-3.5 border border-[#D4D0C8] bg-transparent text-[#141413] text-sm font-medium hover:border-[#141413] transition-colors cursor-pointer whitespace-nowrap"
                 >
-                  Explorar plantillas
-                </a>
+                  Empezar en blanco
+                </button>
               </div>
 
               {hasSavedDraft && (
@@ -252,10 +256,10 @@ export function LandingPage({
               </div>
               <button
                 type="button"
-                onClick={onOpenStudio}
+                onClick={onStartBlank}
                 className="text-sm font-medium text-[#141413] hover:text-[#C84B31] transition-colors inline-flex items-center gap-1.5 cursor-pointer self-start md:self-auto whitespace-nowrap"
               >
-                <span>Empezar desde cero</span>
+                <span>Empezar en blanco</span>
                 <ArrowUpRight className="w-4 h-4" strokeWidth={1.75} />
               </button>
             </div>
@@ -370,6 +374,93 @@ export function LandingPage({
           </div>
         </section>
 
+        {/* Minimalist Swiss-editorial Plans (Free vs. Pro) */}
+        <section id="planes" className="border-t border-[#E5E2DC] bg-[#FAF9F6]">
+          <div className="max-w-[1280px] mx-auto px-6 md:px-10 py-20 md:py-24">
+            <div className="max-w-xl mb-12">
+              <p className="text-xs text-[#6E6D6A] mb-3">Planes</p>
+              <h2
+                className="font-editorial text-3xl md:text-[40px] font-medium leading-[1.1] tracking-[-0.02em] text-[#141413]"
+                style={{ textWrap: 'balance' }}
+              >
+                Empieza gratis. Sube a Pro cuando tu historia lo pida.
+              </h2>
+            </div>
+
+            <div className="grid grid-cols-1 md:grid-cols-2 border-t border-b border-[#E5E2DC] divide-y md:divide-y-0 md:divide-x divide-[#E5E2DC]">
+              {/* Free column */}
+              <div className="py-10 md:pr-12 flex flex-col justify-between gap-8">
+                <div>
+                  <div className="flex items-baseline justify-between gap-4 mb-2">
+                    <h3 className="font-editorial text-2xl font-medium text-[#141413]">Free</h3>
+                    <span className="text-xs font-mono text-[#6E6D6A]">Sin cuenta</span>
+                  </div>
+                  <p className="text-sm text-[#6E6D6A] mb-6">
+                    Todo lo esencial para diseñar y descargar carruseles desde tu navegador.
+                  </p>
+                  <ul className="space-y-2.5 text-sm text-[#2A2927]">
+                    {[
+                      '7 plantillas base (editorial, personal y viajes)',
+                      'Lienzo en blanco 4:5 y 9:16',
+                      'Editor panorámico con vista previa de Instagram',
+                      'Guardado automático local en el navegador',
+                      'Exportación ZIP en PNG 1x',
+                    ].map((item) => (
+                      <li key={item} className="flex items-start gap-2.5">
+                        <Check className="w-4 h-4 text-[#6E6D6A] shrink-0 mt-0.5" strokeWidth={1.75} />
+                        <span>{item}</span>
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+
+                <button
+                  type="button"
+                  onClick={onStartBlank}
+                  className="self-start px-5 py-2.5 border border-[#141413] text-xs font-medium text-[#141413] hover:bg-[#141413] hover:text-[#FAF9F6] transition-colors cursor-pointer"
+                >
+                  Empezar gratis
+                </button>
+              </div>
+
+              {/* Pro column */}
+              <div className="py-10 md:pl-12 flex flex-col justify-between gap-8">
+                <div>
+                  <div className="flex items-baseline justify-between gap-4 mb-2">
+                    <h3 className="font-editorial text-2xl font-medium text-[#141413]">Pro</h3>
+                    <span className="text-xs font-mono text-[#C84B31]">Con cuenta</span>
+                  </div>
+                  <p className="text-sm text-[#6E6D6A] mb-6">
+                    Acabado de estudio profesional, identidad visual guardada y máxima resolución.
+                  </p>
+                  <ul className="space-y-2.5 text-sm text-[#141413]">
+                    {[
+                      'Las 16 plantillas editoriales completas',
+                      'Kit de Marca guardado (paleta, tipografía y @usuario)',
+                      'Exportación PNG 2x Retina y JPG optimizado sin marca',
+                      'Subida directa de imágenes en Cloudinary',
+                      'Guardado en la nube opcional y proyectos sincronizados',
+                    ].map((item) => (
+                      <li key={item} className="flex items-start gap-2.5">
+                        <Check className="w-4 h-4 text-[#C84B31] shrink-0 mt-0.5" strokeWidth={1.9} />
+                        <span>{item}</span>
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+
+                <button
+                  type="button"
+                  onClick={onOpenPro}
+                  className="self-start px-5 py-2.5 bg-[#111111] text-[#FAF9F6] text-xs font-medium hover:bg-[#2A2927] transition-colors cursor-pointer"
+                >
+                  Conocer SHIBUI Pro
+                </button>
+              </div>
+            </div>
+          </div>
+        </section>
+
         {/* Closing quiet invitation */}
         <section className="border-t border-[#E5E2DC] bg-[#141413] text-[#FAF9F6]">
           <div className="max-w-[1280px] mx-auto px-6 md:px-10 py-20 md:py-24 flex flex-col md:flex-row md:items-end justify-between gap-10">
@@ -405,7 +496,9 @@ export function LandingPage({
 
       <footer className="bg-[#FAF9F6] border-t border-[#E5E2DC]">
         <div className="max-w-[1280px] mx-auto px-6 md:px-10 py-8 flex flex-col sm:flex-row items-center justify-between gap-4 text-xs text-[#6E6D6A]">
-          <p className="font-medium text-[#141413]">SHIBUI — Visual Storytelling Studio</p>
+          <p className="font-medium text-[#141413]">
+            SHIBUI · <span className="font-mono font-normal text-[#6E6D6A]">{APP_VERSION}</span>
+          </p>
           <p>Modo Invitado (Free) · Guardado automático en este navegador</p>
         </div>
       </footer>
