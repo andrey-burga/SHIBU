@@ -1,6 +1,10 @@
 import type { CarouselProject, TemplateDefinition } from '../types/shibui';
 import { createId } from '../utils/id';
 import { SHIBUI_PRO_TEMPLATES } from './proTemplates';
+import {
+  SHIBUI_LIFESTYLE_FREE_TEMPLATES,
+  SHIBUI_LIFESTYLE_PRO_TEMPLATES,
+} from './lifestyleTemplates';
 
 const IMG_ARCH = '/src/assets/images/shibui_arch_light_1798241948069.jpg';
 const IMG_CERAMICS = '/src/assets/images/shibui_ceramics_still_1798241948420.jpg';
@@ -1941,5 +1945,7 @@ export const SHIBUI_TEMPLATES: TemplateDefinition[] = [
     isPro: false,
     createProject: createNotasDeEstudio,
   },
+  ...SHIBUI_LIFESTYLE_FREE_TEMPLATES,
   ...SHIBUI_PRO_TEMPLATES,
+  ...SHIBUI_LIFESTYLE_PRO_TEMPLATES,
 ];

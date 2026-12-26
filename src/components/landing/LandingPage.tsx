@@ -196,8 +196,8 @@ export function LandingPage({
               <p className="text-xs text-[#6E6D6A] mt-1">Continuidad entre diapositivas</p>
             </div>
             <div>
-              <p className="text-[#141413] font-medium">10 plantillas</p>
-              <p className="text-xs text-[#6E6D6A] mt-1">4 gratuitas · 6 colección Pro</p>
+              <p className="text-[#141413] font-medium">16 plantillas</p>
+              <p className="text-xs text-[#6E6D6A] mt-1">7 gratuitas · 9 colección Pro</p>
             </div>
             <div>
               <p className="text-[#141413] font-medium">Modo Invitado Free</p>

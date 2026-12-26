@@ -135,6 +135,8 @@ export interface CarouselProject {
 }
 
 export type TemplateCategory =
+  | 'Personal'
+  | 'Viajes'
   | 'Editorial'
   | 'Fotografía'
   | 'Negocios'
@@ -143,6 +145,8 @@ export type TemplateCategory =
 
 export const TEMPLATE_CATEGORIES: ('Todas' | TemplateCategory)[] = [
   'Todas',
+  'Personal',
+  'Viajes',
   'Editorial',
   'Fotografía',
   'Negocios',
