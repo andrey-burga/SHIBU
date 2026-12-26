@@ -6,6 +6,7 @@ import {
   Grid3X3,
   Minus,
   Plus,
+  Scan,
   Square,
   Trash2,
 } from 'lucide-react';
@@ -27,6 +28,8 @@ interface StudioBottomBarProps {
   onFitZoom: () => void;
   showGuides: boolean;
   onToggleGuides: () => void;
+  showSafeZones: boolean;
+  onToggleSafeZones: () => void;
 }
 
 export function StudioBottomBar({
@@ -44,6 +47,8 @@ export function StudioBottomBar({
   onFitZoom,
   showGuides,
   onToggleGuides,
+  showSafeZones,
+  onToggleSafeZones,
 }: StudioBottomBarProps) {
   const thumbWidth = project.format === '9:16' ? 38 : 50;
 
@@ -80,18 +85,34 @@ export function StudioBottomBar({
           </button>
         </div>
 
-        <button
-          type="button"
-          onClick={onToggleGuides}
-          className={`inline-flex items-center justify-center gap-1.5 px-2.5 py-1 text-[11px] border transition-colors cursor-pointer whitespace-nowrap ${
-            showGuides
-              ? 'border-[#C84B31] text-[#C84B31] bg-[#C84B31]/5'
-              : 'border-[#E5E2DC] text-[#6E6D6A] hover:text-[#141413]'
-          }`}
-        >
-          <Grid3X3 className="w-3 h-3" strokeWidth={1.6} />
-          <span>Guías</span>
-        </button>
+        <div className="flex items-center gap-1">
+          <button
+            type="button"
+            onClick={onToggleGuides}
+            title="Mostrar guías de márgenes y ejes"
+            className={`flex-1 inline-flex items-center justify-center gap-1 px-2 py-1 text-[11px] border transition-colors cursor-pointer whitespace-nowrap ${
+              showGuides
+                ? 'border-[#C84B31] text-[#C84B31] bg-[#C84B31]/5'
+                : 'border-[#E5E2DC] text-[#6E6D6A] hover:text-[#141413]'
+            }`}
+          >
+            <Grid3X3 className="w-3 h-3 shrink-0" strokeWidth={1.6} />
+            <span>Guías</span>
+          </button>
+          <button
+            type="button"
+            onClick={onToggleSafeZones}
+            title="Zonas seguras de Instagram (9:16 y 4:5)"
+            className={`flex-1 inline-flex items-center justify-center gap-1 px-2 py-1 text-[11px] border transition-colors cursor-pointer whitespace-nowrap ${
+              showSafeZones
+                ? 'border-[#C84B31] text-[#C84B31] bg-[#C84B31]/5'
+                : 'border-[#E5E2DC] text-[#6E6D6A] hover:text-[#141413]'
+            }`}
+          >
+            <Scan className="w-3 h-3 shrink-0" strokeWidth={1.6} />
+            <span>Zonas IG</span>
+          </button>
+        </div>
       </div>
 
       {/* Center: Filmstrip of slides */}

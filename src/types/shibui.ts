@@ -111,12 +111,25 @@ export interface Slide {
   elements: CanvasElement[];
 }
 
+export interface BrandKit {
+  accountName: string;
+  handle: string;
+  primaryColor: string;
+  secondaryColor: string;
+  accentColor: string;
+  headingFont: FontFamilyOption;
+  bodyFont: FontFamilyOption;
+}
+
+export type ExportFormat = 'png' | 'jpg';
+
 export interface CarouselProject {
   id: string;
   title: string;
   format: FormatId;
   templateId?: string;
   updatedAt: string;
+  brandKit?: BrandKit;
   slides: Slide[];
 }
 
@@ -149,7 +162,7 @@ export interface TemplateDefinition {
   createProject: () => CarouselProject;
 }
 
-export type ToolTab = 'templates' | 'text' | 'photos' | 'elements' | 'background';
+export type ToolTab = 'templates' | 'text' | 'photos' | 'elements' | 'background' | 'brand';
 export type ViewMode = 'continuous' | 'focused';
 export type AppRoute = 'landing' | 'studio';
 

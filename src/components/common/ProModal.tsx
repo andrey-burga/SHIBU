@@ -5,7 +5,7 @@ import { useAuth } from '../../context/AuthContext';
 interface ProModalProps {
   open: boolean;
   onClose: () => void;
-  context?: 'cloud-save' | 'landing' | 'pro-template';
+  context?: 'cloud-save' | 'landing' | 'pro-template' | 'brand-kit' | 'export';
   lockedTemplateName?: string | null;
   onAuthSuccess?: () => void;
 }
@@ -143,6 +143,10 @@ export function ProModal({
             >
               {context === 'pro-template' && lockedTemplateName
                 ? `«${lockedTemplateName}» es exclusiva de SHIBUI Pro`
+                : context === 'brand-kit'
+                ? 'Tu Kit de Marca en un solo clic'
+                : context === 'export'
+                ? 'Exportación 2x Retina sin marca'
                 : context === 'cloud-save'
                 ? 'Sincroniza tus historias en la nube'
                 : 'Accede a tu estudio editorial'}
@@ -150,6 +154,10 @@ export function ProModal({
             <p className="text-sm leading-relaxed text-[#6E6D6A] mb-6">
               {context === 'pro-template'
                 ? 'Inicia sesión o crea tu cuenta Pro para desbloquear todas las plantillas editoriales premium, guardar en la nube y subir fotos optimizadas.'
+                : context === 'brand-kit'
+                ? 'Guarda tu @usuario, paleta de tres colores y par tipográfico para aplicarlos a todo tu carrusel en un solo clic.'
+                : context === 'export'
+                ? 'Activa tu cuenta Pro para descargar en resolución 2x Retina sin marca de agua y en formato JPG optimizado para redes.'
                 : 'Guarda proyectos en PostgreSQL y sube fotografías en alta resolución. Sin cuenta, el Modo Free sigue activo en tu dispositivo.'}
             </p>
 

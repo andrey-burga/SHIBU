@@ -11,6 +11,7 @@ interface StudioCanvasProps {
   viewMode: ViewMode;
   zoom: number;
   showGuides: boolean;
+  showSafeZones: boolean;
   onSelectSlide: (index: number) => void;
   onSelectElement: (elementId: string | null, slideIndex?: number) => void;
   onUpdateElement: (
@@ -51,6 +52,7 @@ export function StudioCanvas({
   viewMode,
   zoom,
   showGuides,
+  showSafeZones,
   onSelectSlide,
   onSelectElement,
   onUpdateElement,
@@ -418,6 +420,70 @@ export function StudioCanvas({
                       <div className="absolute top-0 bottom-0 left-[84px] right-[84px] border-x border-dashed border-[#C84B31]/30" />
                       <div className="absolute top-0 bottom-0 left-1/2 w-px bg-[#C84B31]/20" />
                       <div className="absolute left-0 right-0 top-1/2 h-px bg-[#C84B31]/20" />
+                    </div>
+                  )}
+
+                  {showSafeZones && (
+                    <div
+                      data-export-ignore="true"
+                      className="absolute inset-0 pointer-events-none z-40"
+                    >
+                      {project.format === '9:16' ? (
+                        <>
+                          {/* Top IG Story UI overlay zone (250px) */}
+                          <div
+                            className="absolute top-0 left-0 right-0 flex items-end justify-center pb-4 border-b-2 border-dashed border-[#C84B31]/65 bg-[#C84B31]/[0.09]"
+                            style={{ height: '250px' }}
+                          >
+                            <span
+                              className="font-mono uppercase tracking-[0.08em] text-[#A3361F] bg-[#FAF9F6]/85 px-3 py-1"
+                              style={{ fontSize: `${Math.min(28, Math.max(18, 10 / zoom))}px` }}
+                            >
+                              Cabecera IG · 250px
+                            </span>
+                          </div>
+                          {/* Bottom IG Story reply bar zone (320px) */}
+                          <div
+                            className="absolute bottom-0 left-0 right-0 flex items-start justify-center pt-4 border-t-2 border-dashed border-[#C84B31]/65 bg-[#C84B31]/[0.09]"
+                            style={{ height: '320px' }}
+                          >
+                            <span
+                              className="font-mono uppercase tracking-[0.08em] text-[#A3361F] bg-[#FAF9F6]/85 px-3 py-1"
+                              style={{ fontSize: `${Math.min(28, Math.max(18, 10 / zoom))}px` }}
+                            >
+                              Interfaz inferior IG · 320px
+                            </span>
+                          </div>
+                          {/* Side safe margins (64px) */}
+                          <div className="absolute top-[250px] bottom-[320px] left-[64px] right-[64px] border-x border-dashed border-[#C84B31]/45" />
+                        </>
+                      ) : (
+                        <>
+                          {/* Feed 4:5 safe margin frame (64px) */}
+                          <div className="absolute inset-[64px] border border-dashed border-[#C84B31]/55" />
+                          {/* IG carousel page counter area (top-right) */}
+                          <div
+                            className="absolute top-[36px] right-[36px] flex items-center justify-center border border-dashed border-[#C84B31]/75 bg-[#C84B31]/[0.12]"
+                            style={{ width: '132px', height: '62px', borderRadius: '999px' }}
+                          >
+                            <span
+                              className="font-mono text-[#A3361F]"
+                              style={{ fontSize: `${Math.min(24, Math.max(16, 9 / zoom))}px` }}
+                            >
+                              1/N
+                            </span>
+                          </div>
+                          {/* IG subtle safe label */}
+                          <div className="absolute bottom-[18px] left-1/2 -translate-x-1/2">
+                            <span
+                              className="font-mono uppercase tracking-[0.08em] text-[#A3361F] bg-[#FAF9F6]/85 px-2.5 py-0.5 whitespace-nowrap"
+                              style={{ fontSize: `${Math.min(22, Math.max(16, 9 / zoom))}px` }}
+                            >
+                              Zona segura feed 4:5
+                            </span>
+                          </div>
+                        </>
+                      )}
                     </div>
                   )}
 

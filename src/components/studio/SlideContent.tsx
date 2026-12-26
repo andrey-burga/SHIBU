@@ -2,6 +2,7 @@ import { forwardRef } from 'react';
 import type { CarouselProject } from '../../types/shibui';
 import { CAROUSEL_FORMATS } from '../../types/shibui';
 import { getProjectedElementsForSlide } from '../../utils/panorama';
+import { isDarkHex } from '../../utils/storage';
 import { SlideElementRenderer } from './SlideElementRenderer';
 
 interface SlideContentProps {
@@ -9,6 +10,7 @@ interface SlideContentProps {
   slideIndex: number;
   className?: string;
   showGridGuides?: boolean;
+  exportWatermark?: boolean;
 }
 
 /**
@@ -16,7 +18,7 @@ interface SlideContentProps {
  * and miniature previews. Renders neighboring panoramic elements seamlessly clipped to the slide frame.
  */
 export const SlideContent = forwardRef<HTMLDivElement, SlideContentProps>(function SlideContent(
-  { project, slideIndex, className = '', showGridGuides = false },
+  { project, slideIndex, className = '', showGridGuides = false, exportWatermark = false },
   ref
 ) {
   const format = CAROUSEL_FORMATS[project.format];
@@ -24,6 +26,7 @@ export const SlideContent = forwardRef<HTMLDivElement, SlideContentProps>(functi
   if (!slide) return null;
 
   const projected = getProjectedElementsForSlide(project.slides, slideIndex, format.width);
+  const darkBg = isDarkHex(slide.backgroundColor);
 
   return (
     <div
@@ -70,6 +73,19 @@ export const SlideContent = forwardRef<HTMLDivElement, SlideContentProps>(functi
           <SlideElementRenderer element={element} />
         </div>
       ))}
+
+      {exportWatermark && (
+        <div
+          className="absolute bottom-6 right-8 pointer-events-none z-[999] font-editorial tracking-[0.2em]"
+          style={{
+            fontSize: '18px',
+            color: darkBg ? '#FAF9F6' : '#141413',
+            opacity: 0.42,
+          }}
+        >
+          SHIBUI
+        </div>
+      )}
     </div>
   );
 });

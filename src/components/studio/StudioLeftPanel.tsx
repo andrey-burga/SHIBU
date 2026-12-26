@@ -1,5 +1,6 @@
 import { useState, useRef, useMemo } from 'react';
 import {
+  BookmarkCheck,
   Image as ImageIcon,
   LayoutTemplate,
   Link2,
@@ -11,6 +12,7 @@ import {
 import { EDITORIAL_ASSETS } from '../../data/assets';
 import { SHIBUI_TEMPLATES } from '../../data/templates';
 import type {
+  BrandKit,
   CanvasElement,
   CarouselProject,
   FormatId,
@@ -27,6 +29,7 @@ import { uploadImage } from '../../utils/api';
 import { createId } from '../../utils/id';
 import { SafeImage } from '../common/SafeImage';
 import { SlideMiniPreview } from '../landing/SlideMiniPreview';
+import { BrandKitPanel } from './BrandKitPanel';
 
 interface StudioLeftPanelProps {
   activeTab: ToolTab;
@@ -35,6 +38,11 @@ interface StudioLeftPanelProps {
   activeSlideIndex: number;
   isAuthenticated?: boolean;
   isProUser?: boolean;
+  brandKit: BrandKit;
+  onBrandKitChange: (kit: BrandKit) => void;
+  onSaveBrandKit: () => void;
+  onApplyBrandKitAll: () => void;
+  onRequireProForBrand: () => void;
   onNotify?: (message: string, isError?: boolean) => void;
   onAddElement: (element: CanvasElement) => void;
   onLoadTemplate: (template: TemplateDefinition) => void;
@@ -43,12 +51,13 @@ interface StudioLeftPanelProps {
   onApplyBgAll: (color: string, texture?: boolean) => void;
 }
 
-const TABS: { id: ToolTab; label: string; icon: typeof LayoutTemplate }[] = [
+const TABS: { id: ToolTab; label: string; icon: typeof LayoutTemplate; isPro?: boolean }[] = [
   { id: 'templates', label: 'Plantillas', icon: LayoutTemplate },
   { id: 'text', label: 'Texto', icon: Type },
   { id: 'photos', label: 'Fotos', icon: ImageIcon },
   { id: 'elements', label: 'Elementos', icon: Shapes },
   { id: 'background', label: 'Fondo', icon: Palette },
+  { id: 'brand', label: 'Marca', icon: BookmarkCheck, isPro: true },
 ];
 
 async function compressImageToDataUrl(file: File): Promise<string> {
@@ -90,6 +99,11 @@ export function StudioLeftPanel({
   activeSlideIndex,
   isAuthenticated = false,
   isProUser = false,
+  brandKit,
+  onBrandKitChange,
+  onSaveBrandKit,
+  onApplyBrandKitAll,
+  onRequireProForBrand,
   onNotify,
   onAddElement,
   onLoadTemplate,
@@ -209,19 +223,24 @@ export function StudioLeftPanel({
         aria-label="Herramientas del estudio"
         className="w-[68px] border-r border-[#E5E2DC] bg-[#FAF9F6] flex flex-col items-center py-3 gap-1 shrink-0"
       >
-        {TABS.map(({ id, label, icon: Icon }) => {
+        {TABS.map(({ id, label, icon: Icon, isPro }) => {
           const active = activeTab === id;
           return (
             <button
               key={id}
               type="button"
               onClick={() => onTabChange(id)}
-              className={`w-[56px] py-2.5 flex flex-col items-center justify-center gap-1 transition-colors cursor-pointer ${
+              className={`relative w-[56px] py-2.5 flex flex-col items-center justify-center gap-1 transition-colors cursor-pointer ${
                 active
                   ? 'bg-[#FFFFFF] text-[#141413] border border-[#E5E2DC]'
                   : 'text-[#6E6D6A] hover:text-[#141413] hover:bg-[#F1EEE8] border border-transparent'
               }`}
             >
+              {isPro && (
+                <span className="absolute top-0.5 right-0.5 text-[7px] font-mono font-medium leading-none tracking-[0.06em] px-1 py-0.5 bg-[#141413] text-[#FAF9F6]">
+                  PRO
+                </span>
+              )}
               <Icon className="w-[18px] h-[18px]" strokeWidth={active ? 1.85 : 1.5} />
               <span className="text-[10px] font-medium leading-none">{label}</span>
             </button>
@@ -1054,6 +1073,17 @@ export function StudioLeftPanel({
               </button>
             </div>
           </div>
+        )}
+
+        {activeTab === 'brand' && (
+          <BrandKitPanel
+            brandKit={brandKit}
+            isProUser={isProUser}
+            onChange={onBrandKitChange}
+            onSave={onSaveBrandKit}
+            onApplyAll={onApplyBrandKitAll}
+            onRequirePro={onRequireProForBrand}
+          />
         )}
       </div>
     </aside>

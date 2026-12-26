@@ -2,8 +2,10 @@ import { useState, useEffect, useRef, useCallback } from 'react';
 import { Check, X } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext';
 import type {
+  BrandKit,
   CanvasElement,
   CarouselProject,
+  ExportFormat,
   FormatId,
   Slide,
   TemplateDefinition,
@@ -18,8 +20,15 @@ import {
 } from '../../utils/api';
 import { exportCarouselAsZip, exportSingleSlideAsPng } from '../../utils/exporter';
 import { createId } from '../../utils/id';
-import { getLastSavedTimestamp, saveGuestProject } from '../../utils/storage';
+import {
+  getLastSavedTimestamp,
+  isDarkHex,
+  loadBrandKit,
+  saveBrandKit,
+  saveGuestProject,
+} from '../../utils/storage';
 import { ProModal } from '../common/ProModal';
+import { PreviewModal } from './PreviewModal';
 import { ProjectsModal } from './ProjectsModal';
 import { SlideContent } from './SlideContent';
 import { StudioBottomBar } from './StudioBottomBar';
@@ -50,14 +59,19 @@ export function StudioPage({ initialProject, onBackHome }: StudioPageProps) {
   const [viewMode, setViewMode] = useState<ViewMode>('continuous');
   const [zoom, setZoom] = useState<number>(initialProject.format === '9:16' ? 0.28 : 0.34);
   const [showGuides, setShowGuides] = useState(false);
+  const [showSafeZones, setShowSafeZones] = useState(false);
+  const [previewOpen, setPreviewOpen] = useState(false);
+  const [brandKit, setBrandKit] = useState<BrandKit>(
+    () => initialProject.brandKit || loadBrandKit()
+  );
 
   const [lastSavedAt, setLastSavedAt] = useState<string | null>(() =>
     getLastSavedTimestamp()
   );
   const [proModalOpen, setProModalOpen] = useState(false);
-  const [proModalContext, setProModalContext] = useState<'cloud-save' | 'pro-template'>(
-    'cloud-save'
-  );
+  const [proModalContext, setProModalContext] = useState<
+    'cloud-save' | 'pro-template' | 'brand-kit' | 'export'
+  >('cloud-save');
   const [lockedTemplate, setLockedTemplate] = useState<TemplateDefinition | null>(null);
   const isProUser = user?.plan === 'pro';
   const [exportState, setExportState] = useState({
@@ -469,6 +483,9 @@ export function StudioPage({ initialProject, onBackHome }: StudioPageProps) {
       format: record.format,
       updatedAt: record.updated_at,
     };
+    if (record.data.brandKit) {
+      setBrandKit(record.data.brandKit);
+    }
     setProject(hydrated);
     setHistory([hydrated]);
     setHistoryIndex(0);
@@ -480,9 +497,135 @@ export function StudioPage({ initialProject, onBackHome }: StudioPageProps) {
     showToast(`«${record.title}» abierto desde la nube.`);
   };
 
+  const handleSaveBrandKit = () => {
+    if (!isProUser) {
+      setLockedTemplate(null);
+      setProModalContext('brand-kit');
+      setProModalOpen(true);
+      return;
+    }
+    const ok = saveBrandKit(brandKit);
+    commitChange((prev) => ({ ...prev, brandKit }));
+    if (ok) {
+      showToast('Kit de marca guardado en tu estudio.');
+    }
+  };
+
+  const handleApplyBrandKitAll = () => {
+    if (!isProUser) {
+      setLockedTemplate(null);
+      setProModalContext('brand-kit');
+      setProModalOpen(true);
+      return;
+    }
+
+    const primaryIsDark = isDarkHex(brandKit.primaryColor);
+    const secondaryIsDark = isDarkHex(brandKit.secondaryColor);
+    const normalizedHandle = brandKit.handle.trim().startsWith('@')
+      ? brandKit.handle.trim()
+      : brandKit.handle.trim()
+      ? `@${brandKit.handle.trim()}`
+      : '@shibui.studio';
+
+    saveBrandKit({ ...brandKit, handle: normalizedHandle });
+
+    commitChange((prev) => ({
+      ...prev,
+      brandKit: { ...brandKit, handle: normalizedHandle },
+      slides: prev.slides.map((slide) => {
+        const slideWasDark = isDarkHex(slide.backgroundColor);
+        // Preserve light/dark rhythm while swapping to the user's brand colors
+        const nextBg = slideWasDark
+          ? secondaryIsDark
+            ? brandKit.secondaryColor
+            : brandKit.primaryColor
+          : primaryIsDark
+          ? brandKit.secondaryColor
+          : brandKit.primaryColor;
+
+        const nextBgIsDark = isDarkHex(nextBg);
+        const inkColor = nextBgIsDark
+          ? primaryIsDark
+            ? '#FAF9F6'
+            : brandKit.primaryColor
+          : secondaryIsDark
+          ? brandKit.secondaryColor
+          : '#141413';
+        const mutedInk = nextBgIsDark ? '#C7C3BA' : '#6E6D6A';
+
+        return {
+          ...slide,
+          backgroundColor: nextBg,
+          elements: slide.elements.map((el) => {
+            if (el.type === 'text') {
+              const isHandleLine = /^@[\w._-]+/.test(el.content.trim());
+              const isMono = el.fontFamily === 'IBM Plex Mono';
+              const isHeading = !isMono && el.fontSize >= 44;
+              const isAccentText = el.color.toLowerCase() === '#c84b31';
+
+              return {
+                ...el,
+                content: isHandleLine ? normalizedHandle : el.content,
+                fontFamily: isMono
+                  ? el.fontFamily
+                  : isHeading
+                  ? brandKit.headingFont
+                  : brandKit.bodyFont,
+                color: isAccentText
+                  ? brandKit.accentColor
+                  : el.fontSize < 28 && isMono
+                  ? mutedInk
+                  : inkColor,
+              };
+            }
+
+            if (el.type === 'shape') {
+              const wasAccent = el.fill.toLowerCase() === '#c84b31';
+              const hasFill = el.fill !== 'transparent';
+              const hasStroke = el.stroke !== 'transparent';
+              return {
+                ...el,
+                fill: !hasFill
+                  ? 'transparent'
+                  : wasAccent
+                  ? brandKit.accentColor
+                  : inkColor,
+                stroke: !hasStroke
+                  ? 'transparent'
+                  : el.stroke.toLowerCase() === '#c84b31'
+                  ? brandKit.accentColor
+                  : inkColor,
+              };
+            }
+
+            if (el.type === 'sticker') {
+              const isStamp = el.variant === 'stamp';
+              const isBadge = el.variant === 'badge';
+              const isIndexRule = el.variant === 'index-rule';
+              return {
+                ...el,
+                label: isStamp ? brandKit.accountName || el.label : el.label,
+                sublabel: isIndexRule ? normalizedHandle : el.sublabel,
+                color: isBadge ? (nextBgIsDark ? '#141413' : '#FAF9F6') : inkColor,
+                backgroundColor: isBadge ? brandKit.accentColor : el.backgroundColor,
+                borderColor: el.borderColor ? inkColor : undefined,
+              };
+            }
+
+            return el;
+          }),
+        };
+      }),
+    }));
+
+    showToast('Kit de marca aplicado a todas las diapositivas.');
+  };
+
   // Keyboard shortcuts
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
+      if (previewOpen || proModalOpen || projectsModalOpen) return;
+
       const target = e.target as HTMLElement;
       const inInput =
         target.tagName === 'INPUT' ||
@@ -522,7 +665,7 @@ export function StudioPage({ initialProject, onBackHome }: StudioPageProps) {
         ['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown'].includes(e.key)
       ) {
         e.preventDefault();
-        const step = e.shiftKey ? 16 : 2;
+        const step = e.shiftKey ? 10 : 1;
         const owner = projectRef.current.slides[selectedOwnerIdx];
         const el = owner?.elements.find((i) => i.id === selectedElementId);
         if (!el) return;
@@ -538,6 +681,9 @@ export function StudioPage({ initialProject, onBackHome }: StudioPageProps) {
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
   }, [
+    previewOpen,
+    proModalOpen,
+    projectsModalOpen,
     selectedElementId,
     selectedOwnerIdx,
     handleUndo,
@@ -547,19 +693,28 @@ export function StudioPage({ initialProject, onBackHome }: StudioPageProps) {
     handleUpdateElement,
   ]);
 
-  // High-resolution ZIP export
-  const handleExportZip = async () => {
+  // High-resolution ZIP export (2x Retina PNG/JPG for Pro, 1x PNG for Free)
+  const handleExportZip = async (exportFormat: ExportFormat = 'png') => {
+    const resolvedFormat: ExportFormat = isProUser ? exportFormat : 'png';
+    const pixelRatio = isProUser ? 2 : 1;
+
     setExportState({ exporting: true, current: 1, total: project.slides.length });
     try {
       const { count } = await exportCarouselAsZip({
         project,
         slideNodes: exportNodeRefs.current.slice(0, project.slides.length),
-        pixelRatio: 1,
+        pixelRatio,
+        exportFormat: resolvedFormat,
+        jpegQuality: 0.92,
         onProgress: (current, total) => {
           setExportState({ exporting: true, current, total });
         },
       });
-      showToast(`ZIP descargado con ${count} diapositivas en alta resolución.`);
+      showToast(
+        isProUser
+          ? `ZIP ${resolvedFormat.toUpperCase()} 2x Retina descargado (${count} diapositivas sin marca).`
+          : `ZIP descargado con ${count} diapositivas en PNG estándar (1x).`
+      );
     } catch (err) {
       console.error('Error al exportar ZIP:', err);
       showToast(
@@ -575,9 +730,17 @@ export function StudioPage({ initialProject, onBackHome }: StudioPageProps) {
     const node = exportNodeRefs.current[activeSlideIndex];
     if (!node) return;
     try {
-      await exportSingleSlideAsPng(node, project, activeSlideIndex, 1);
+      await exportSingleSlideAsPng(
+        node,
+        project,
+        activeSlideIndex,
+        isProUser ? 2 : 1,
+        'png'
+      );
       showToast(
-        `Diapositiva ${String(activeSlideIndex + 1).padStart(2, '0')} descargada en PNG.`
+        `Diapositiva ${String(activeSlideIndex + 1).padStart(2, '0')} descargada en PNG${
+          isProUser ? ' 2x Retina' : ''
+        }.`
       );
     } catch (err) {
       console.error('Error al exportar diapositiva:', err);
@@ -593,6 +756,9 @@ export function StudioPage({ initialProject, onBackHome }: StudioPageProps) {
         onBackHome={onBackHome}
         lastSavedAt={lastSavedAt}
         user={user}
+        isProUser={isProUser}
+        format={project.format}
+        slideCount={project.slides.length}
         isCloudSynced={Boolean(cloudProjectId)}
         cloudDirty={cloudDirty}
         savingCloud={savingCloud}
@@ -600,9 +766,10 @@ export function StudioPage({ initialProject, onBackHome }: StudioPageProps) {
         canRedo={historyIndex < history.length - 1}
         onUndo={handleUndo}
         onRedo={handleRedo}
-        onOpenProModal={() => {
+        onOpenPreview={() => setPreviewOpen(true)}
+        onOpenProModal={(ctx = 'cloud-save') => {
           setLockedTemplate(null);
-          setProModalContext('cloud-save');
+          setProModalContext(ctx);
           setProModalOpen(true);
         }}
         onOpenProjectsModal={() => setProjectsModalOpen(true)}
@@ -619,6 +786,15 @@ export function StudioPage({ initialProject, onBackHome }: StudioPageProps) {
           activeSlideIndex={activeSlideIndex}
           isAuthenticated={Boolean(user)}
           isProUser={isProUser}
+          brandKit={brandKit}
+          onBrandKitChange={setBrandKit}
+          onSaveBrandKit={handleSaveBrandKit}
+          onApplyBrandKitAll={handleApplyBrandKitAll}
+          onRequireProForBrand={() => {
+            setLockedTemplate(null);
+            setProModalContext('brand-kit');
+            setProModalOpen(true);
+          }}
           onNotify={showToast}
           onAddElement={handleAddElement}
           onLoadTemplate={handleLoadTemplate}
@@ -647,6 +823,7 @@ export function StudioPage({ initialProject, onBackHome }: StudioPageProps) {
           viewMode={viewMode}
           zoom={zoom}
           showGuides={showGuides}
+          showSafeZones={showSafeZones}
           onSelectSlide={setActiveSlideIndex}
           onSelectElement={(id, ownerIdx) => {
             setSelectedElementId(id);
@@ -718,6 +895,8 @@ export function StudioPage({ initialProject, onBackHome }: StudioPageProps) {
         onFitZoom={handleFitZoom}
         showGuides={showGuides}
         onToggleGuides={() => setShowGuides((g) => !g)}
+        showSafeZones={showSafeZones}
+        onToggleSafeZones={() => setShowSafeZones((s) => !s)}
       />
 
       {/* Hidden offscreen native-resolution (1080×H) export stage */}
@@ -733,9 +912,18 @@ export function StudioPage({ initialProject, onBackHome }: StudioPageProps) {
             }}
             project={project}
             slideIndex={idx}
+            exportWatermark={!isProUser}
           />
         ))}
       </div>
+
+      <PreviewModal
+        open={previewOpen}
+        onClose={() => setPreviewOpen(false)}
+        project={project}
+        initialSlideIndex={activeSlideIndex}
+        brandKit={brandKit}
+      />
 
       <ProModal
         open={proModalOpen}
