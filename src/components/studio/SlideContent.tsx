@@ -74,6 +74,37 @@ export const SlideContent = forwardRef<HTMLDivElement, SlideContentProps>(functi
         </div>
       ))}
 
+      {project.autoPagination && (
+        <div
+          className="absolute left-[68px] right-[68px] bottom-[52px] flex items-center justify-between pointer-events-none z-[900]"
+          style={{
+            color: darkBg
+              ? '#FAF9F6'
+              : project.brandKit?.secondaryColor || '#141413',
+            opacity: 0.72,
+          }}
+        >
+          <span
+            className="font-mono tabular-nums tracking-[0.08em]"
+            style={{ fontSize: '23px' }}
+          >
+            {String(slideIndex + 1).padStart(2, '0')} /{' '}
+            {String(project.slides.length).padStart(2, '0')}
+          </span>
+          {slideIndex < project.slides.length - 1 && (
+            <span
+              className="leading-none"
+              style={{
+                fontSize: '30px',
+                color: project.brandKit?.accentColor || (darkBg ? '#FAF9F6' : '#141413'),
+              }}
+            >
+              →
+            </span>
+          )}
+        </div>
+      )}
+
       {exportWatermark && (
         <div
           className="absolute bottom-6 right-8 pointer-events-none z-[999] font-editorial tracking-[0.2em]"

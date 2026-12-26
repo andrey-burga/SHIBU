@@ -6,6 +6,8 @@ import { isDarkHex } from '../../utils/storage';
 interface BrandKitPanelProps {
   brandKit: BrandKit;
   isProUser: boolean;
+  autoPagination: boolean;
+  onToggleAutoPagination: () => void;
   onChange: (next: BrandKit) => void;
   onSave: () => void;
   onApplyAll: () => void;
@@ -15,6 +17,8 @@ interface BrandKitPanelProps {
 export function BrandKitPanel({
   brandKit,
   isProUser,
+  autoPagination,
+  onToggleAutoPagination,
   onChange,
   onSave,
   onApplyAll,
@@ -202,6 +206,26 @@ export function BrandKitPanel({
           <BookmarkCheck className="w-3.5 h-3.5 shrink-0" strokeWidth={1.75} />
           <span>{isProUser ? 'Guardar kit de marca' : 'Desbloquear con SHIBUI Pro'}</span>
         </button>
+      </div>
+
+      {/* Automatic pagination & arrow */}
+      <div className="border-t border-[#E5E2DC] pt-4">
+        <label className="flex items-center justify-between gap-3 cursor-pointer">
+          <div>
+            <div className="text-xs font-medium text-[#141413]">
+              Numeración y flecha automática
+            </div>
+            <div className="text-[10px] text-[#6E6D6A] mt-0.5 leading-snug">
+              Añade «01 / N» y flecha → sutil en todo el carrusel
+            </div>
+          </div>
+          <input
+            type="checkbox"
+            checked={autoPagination}
+            onChange={onToggleAutoPagination}
+            className="w-4 h-4 accent-[#141413] cursor-pointer shrink-0"
+          />
+        </label>
       </div>
     </div>
   );

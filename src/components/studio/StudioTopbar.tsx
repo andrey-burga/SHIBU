@@ -151,14 +151,21 @@ export function StudioTopbar({
             </button>
           )}
 
-          <span className="hidden 2xl:inline text-[11px] text-[#6E6D6A] whitespace-nowrap shrink-0">
+          <span
+            title={
+              user
+                ? isCloudSynced && !cloudDirty
+                  ? 'Copia local activa y proyecto sincronizado en la nube.'
+                  : 'Guardado automáticamente en este navegador. Subir a la nube es opcional.'
+                : 'Guardado automáticamente en este navegador.'
+            }
+            className="hidden xl:inline text-[11px] text-[#6E6D6A] whitespace-nowrap shrink-0"
+          >
             {user
               ? isCloudSynced && !cloudDirty
-                ? 'Sincronizado en la nube'
-                : 'Cambios pendientes en la nube'
-              : `Guardado localmente · Modo Free${
-                  lastSavedAt ? ` · ${formatSavedTime(lastSavedAt)}` : ''
-                }`}
+                ? 'En la nube · copia local'
+                : `Local${lastSavedAt ? ` · ${formatSavedTime(lastSavedAt)}` : ''}`
+              : `Local · Modo Free${lastSavedAt ? ` · ${formatSavedTime(lastSavedAt)}` : ''}`}
           </span>
         </div>
       </div>
@@ -212,6 +219,7 @@ export function StudioTopbar({
               type="button"
               onClick={onSaveCloud}
               disabled={savingCloud}
+              title="Opcional: guarda una copia sincronizada en tu cuenta"
               className="hidden md:inline-flex items-center gap-1.5 px-3 py-1.5 border border-[#E5E2DC] text-xs font-medium text-[#141413] hover:border-[#141413] hover:bg-[#FAF9F6] disabled:opacity-50 transition-colors whitespace-nowrap shrink-0 cursor-pointer"
             >
               {savingCloud ? (
@@ -219,7 +227,13 @@ export function StudioTopbar({
               ) : (
                 <Cloud className="w-3.5 h-3.5 text-[#C84B31]" strokeWidth={1.75} />
               )}
-              <span>{savingCloud ? 'Guardando...' : 'Guardar'}</span>
+              <span>
+                {savingCloud
+                  ? 'Subiendo...'
+                  : isCloudSynced && !cloudDirty
+                  ? 'En la nube'
+                  : 'Guardar en la nube'}
+              </span>
             </button>
 
             <button

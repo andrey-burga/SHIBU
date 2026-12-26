@@ -25,7 +25,7 @@ import {
   EDITORIAL_SWATCHES,
   TEMPLATE_CATEGORIES,
 } from '../../types/shibui';
-import { uploadImage } from '../../utils/api';
+import { resolveImageFileSrc } from '../../utils/imageUpload';
 import { createId } from '../../utils/id';
 import { SafeImage } from '../common/SafeImage';
 import { SlideMiniPreview } from '../landing/SlideMiniPreview';
@@ -39,6 +39,8 @@ interface StudioLeftPanelProps {
   isAuthenticated?: boolean;
   isProUser?: boolean;
   brandKit: BrandKit;
+  autoPagination: boolean;
+  onToggleAutoPagination: () => void;
   onBrandKitChange: (kit: BrandKit) => void;
   onSaveBrandKit: () => void;
   onApplyBrandKitAll: () => void;
@@ -60,38 +62,6 @@ const TABS: { id: ToolTab; label: string; icon: typeof LayoutTemplate; isPro?: b
   { id: 'brand', label: 'Marca', icon: BookmarkCheck, isPro: true },
 ];
 
-async function compressImageToDataUrl(file: File): Promise<string> {
-  return new Promise((resolve, reject) => {
-    const reader = new FileReader();
-    reader.onerror = () => reject(new Error('No se pudo leer el archivo.'));
-    reader.onload = () => {
-      const img = new Image();
-      img.onerror = () => resolve(reader.result as string);
-      img.onload = () => {
-        const maxDim = 1400;
-        let { width, height } = img;
-        if (width > maxDim || height > maxDim) {
-          const ratio = Math.min(maxDim / width, maxDim / height);
-          width = Math.round(width * ratio);
-          height = Math.round(height * ratio);
-        }
-        const canvas = document.createElement('canvas');
-        canvas.width = width;
-        canvas.height = height;
-        const ctx = canvas.getContext('2d');
-        if (!ctx) {
-          resolve(reader.result as string);
-          return;
-        }
-        ctx.drawImage(img, 0, 0, width, height);
-        resolve(canvas.toDataURL('image/jpeg', 0.85));
-      };
-      img.src = reader.result as string;
-    };
-    reader.readAsDataURL(file);
-  });
-}
-
 export function StudioLeftPanel({
   activeTab,
   onTabChange,
@@ -100,6 +70,8 @@ export function StudioLeftPanel({
   isAuthenticated = false,
   isProUser = false,
   brandKit,
+  autoPagination,
+  onToggleAutoPagination,
   onBrandKitChange,
   onSaveBrandKit,
   onApplyBrandKitAll,
@@ -150,19 +122,7 @@ export function StudioLeftPanel({
     }
     setUploadingPhoto(true);
     try {
-      let src = '';
-      if (isAuthenticated) {
-        try {
-          const uploaded = await uploadImage(file);
-          src = uploaded.url;
-          onNotify?.('Imagen subida a Cloudinary.');
-        } catch {
-          src = await compressImageToDataUrl(file);
-          onNotify?.('Backend no disponible; imagen cargada localmente.');
-        }
-      } else {
-        src = await compressImageToDataUrl(file);
-      }
+      const src = await resolveImageFileSrc(file, isAuthenticated, onNotify);
 
       onAddElement({
         id: createId('el'),
@@ -1079,6 +1039,8 @@ export function StudioLeftPanel({
           <BrandKitPanel
             brandKit={brandKit}
             isProUser={isProUser}
+            autoPagination={autoPagination}
+            onToggleAutoPagination={onToggleAutoPagination}
             onChange={onBrandKitChange}
             onSave={onSaveBrandKit}
             onApplyAll={onApplyBrandKitAll}

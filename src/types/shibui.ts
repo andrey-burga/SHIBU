@@ -130,6 +130,7 @@ export interface CarouselProject {
   templateId?: string;
   updatedAt: string;
   brandKit?: BrandKit;
+  autoPagination?: boolean;
   slides: Slide[];
 }
 

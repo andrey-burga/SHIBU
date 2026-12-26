@@ -20,6 +20,7 @@ import {
 } from '../../utils/api';
 import { exportCarouselAsZip, exportSingleSlideAsPng } from '../../utils/exporter';
 import { createId } from '../../utils/id';
+import { resolveImageFileSrc } from '../../utils/imageUpload';
 import {
   getLastSavedTimestamp,
   isDarkHex,
@@ -497,6 +498,28 @@ export function StudioPage({ initialProject, onBackHome }: StudioPageProps) {
     showToast(`«${record.title}» abierto desde la nube.`);
   };
 
+  const handleReplaceImageFile = useCallback(
+    async (elementId: string, file: File) => {
+      try {
+        const src = await resolveImageFileSrc(file, isProUser, showToast);
+        handleUpdateElement(elementId, {
+          src,
+          alt: file.name.replace(/\.[^.]+$/, ''),
+        });
+        if (!isProUser) {
+          showToast('Imagen reemplazada conservando posición y estilo.');
+        }
+      } catch {
+        showToast('No se pudo reemplazar la imagen.', true);
+      }
+    },
+    [handleUpdateElement, isProUser, showToast]
+  );
+
+  const handleToggleAutoPagination = useCallback(() => {
+    commitChange((prev) => ({ ...prev, autoPagination: !prev.autoPagination }));
+  }, [commitChange]);
+
   const handleSaveBrandKit = () => {
     if (!isProUser) {
       setLockedTemplate(null);
@@ -787,6 +810,8 @@ export function StudioPage({ initialProject, onBackHome }: StudioPageProps) {
           isAuthenticated={Boolean(user)}
           isProUser={isProUser}
           brandKit={brandKit}
+          autoPagination={Boolean(project.autoPagination)}
+          onToggleAutoPagination={handleToggleAutoPagination}
           onBrandKitChange={setBrandKit}
           onSaveBrandKit={handleSaveBrandKit}
           onApplyBrandKitAll={handleApplyBrandKitAll}
@@ -833,6 +858,7 @@ export function StudioPage({ initialProject, onBackHome }: StudioPageProps) {
           }}
           onUpdateElement={handleUpdateElement}
           onCommitHistory={handleCommitHistory}
+          onReplaceImageFile={handleReplaceImageFile}
         />
 
         <StudioInspector
@@ -863,6 +889,9 @@ export function StudioPage({ initialProject, onBackHome }: StudioPageProps) {
           }
           onChangeFormat={handleChangeFormat}
           onExportCurrentSlide={handleExportCurrentSlide}
+          isProUser={isProUser}
+          onNotify={showToast}
+          onToggleAutoPagination={handleToggleAutoPagination}
         />
       </div>
 

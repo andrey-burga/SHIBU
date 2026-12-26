@@ -2,6 +2,7 @@ import { useState, useRef, useEffect } from 'react';
 import type { CanvasElement, CarouselProject, ViewMode } from '../../types/shibui';
 import { CAROUSEL_FORMATS } from '../../types/shibui';
 import { clampSlideIndexForGlobalX } from '../../utils/panorama';
+import { isDarkHex } from '../../utils/storage';
 import { SlideElementRenderer } from './SlideElementRenderer';
 
 interface StudioCanvasProps {
@@ -20,6 +21,7 @@ interface StudioCanvasProps {
     options?: { skipHistory?: boolean; targetSlideId?: string }
   ) => void;
   onCommitHistory: () => void;
+  onReplaceImageFile?: (elementId: string, file: File) => void;
 }
 
 type ResizeHandle = 'nw' | 'ne' | 'sw' | 'se' | 'e' | 'w';
@@ -57,6 +59,7 @@ export function StudioCanvas({
   onSelectElement,
   onUpdateElement,
   onCommitHistory,
+  onReplaceImageFile,
 }: StudioCanvasProps) {
   const format = CAROUSEL_FORMATS[project.format];
   const slideWidth = format.width;
@@ -66,6 +69,7 @@ export function StudioCanvas({
 
   const [editingTextId, setEditingTextId] = useState<string | null>(null);
   const [snapLines, setSnapLines] = useState<SnapLine[]>([]);
+  const [dropTargetId, setDropTargetId] = useState<string | null>(null);
   const dragRef = useRef<DragSession | null>(null);
 
   useEffect(() => {
@@ -487,6 +491,39 @@ export function StudioCanvas({
                     </div>
                   )}
 
+                  {project.autoPagination && (
+                    <div
+                      className="absolute left-[68px] right-[68px] bottom-[52px] flex items-center justify-between pointer-events-none z-20"
+                      style={{
+                        color: isDarkHex(slide.backgroundColor)
+                          ? '#FAF9F6'
+                          : project.brandKit?.secondaryColor || '#141413',
+                        opacity: 0.72,
+                      }}
+                    >
+                      <span
+                        className="font-mono tabular-nums tracking-[0.08em]"
+                        style={{ fontSize: '23px' }}
+                      >
+                        {String(idx + 1).padStart(2, '0')} /{' '}
+                        {String(project.slides.length).padStart(2, '0')}
+                      </span>
+                      {idx < project.slides.length - 1 && (
+                        <span
+                          className="leading-none"
+                          style={{
+                            fontSize: '30px',
+                            color:
+                              project.brandKit?.accentColor ||
+                              (isDarkHex(slide.backgroundColor) ? '#FAF9F6' : '#141413'),
+                          }}
+                        >
+                          →
+                        </span>
+                      )}
+                    </div>
+                  )}
+
                   {/* Active slide frame hairline highlight */}
                   {isActive && viewMode === 'continuous' && (
                     <div
@@ -504,6 +541,7 @@ export function StudioCanvas({
             {interactiveElements.map(({ el, ownerIdx, left, top }) => {
               const isSelected = el.id === selectedElementId;
               const isEditing = el.id === editingTextId;
+              const isDropTarget = el.type === 'image' && dropTargetId === el.id;
 
               return (
                 <div
@@ -515,6 +553,37 @@ export function StudioCanvas({
                       setEditingTextId(el.id);
                     }
                   }}
+                  onDragOver={
+                    el.type === 'image'
+                      ? (e) => {
+                          e.preventDefault();
+                          e.stopPropagation();
+                          if (dropTargetId !== el.id) setDropTargetId(el.id);
+                        }
+                      : undefined
+                  }
+                  onDragLeave={
+                    el.type === 'image'
+                      ? (e) => {
+                          e.stopPropagation();
+                          if (dropTargetId === el.id) setDropTargetId(null);
+                        }
+                      : undefined
+                  }
+                  onDrop={
+                    el.type === 'image'
+                      ? (e) => {
+                          e.preventDefault();
+                          e.stopPropagation();
+                          setDropTargetId(null);
+                          const file = e.dataTransfer.files?.[0];
+                          if (file && file.type.startsWith('image/')) {
+                            onSelectElement(el.id, ownerIdx);
+                            onReplaceImageFile?.(el.id, file);
+                          }
+                        }
+                      : undefined
+                  }
                   className={`absolute group ${
                     isEditing ? 'cursor-text' : 'cursor-move'
                   }`}
@@ -541,8 +610,26 @@ export function StudioCanvas({
                     }}
                   />
 
+                  {/* Drag & drop replace feedback */}
+                  {isDropTarget && (
+                    <div
+                      className="absolute inset-0 pointer-events-none flex items-center justify-center bg-[#141413]/45"
+                      style={{
+                        outline: `${Math.max(3, 4 / zoom)}px dashed #FAF9F6`,
+                        outlineOffset: `${-Math.max(6, 8 / zoom)}px`,
+                      }}
+                    >
+                      <span
+                        className="bg-[#141413] text-[#FAF9F6] font-medium px-4 py-2 tracking-wide whitespace-nowrap"
+                        style={{ fontSize: `${Math.min(34, Math.max(20, 12 / zoom))}px` }}
+                      >
+                        Soltar para reemplazar
+                      </span>
+                    </div>
+                  )}
+
                   {/* Subtle hover outline */}
-                  {!isSelected && (
+                  {!isSelected && !isDropTarget && (
                     <div
                       className="absolute inset-0 pointer-events-none opacity-0 group-hover:opacity-100 transition-opacity"
                       style={{
@@ -606,6 +693,33 @@ export function StudioCanvas({
                   outline: `${outlineWidth}px solid #C84B31`,
                 }}
               >
+                {selectedEntry.el.type === 'image' && (
+                  <button
+                    type="button"
+                    onPointerDown={(e) => {
+                      e.stopPropagation();
+                      onUpdateElement(selectedEntry.el.id, {
+                        objectFit:
+                          selectedEntry.el.type === 'image' &&
+                          selectedEntry.el.objectFit === 'cover'
+                            ? 'contain'
+                            : 'cover',
+                      });
+                    }}
+                    title="Alternar entre llenar y encajar imagen en el marco"
+                    className="absolute left-1/2 -translate-x-1/2 pointer-events-auto bg-[#141413] text-[#FAF9F6] hover:bg-[#C84B31] transition-colors font-medium whitespace-nowrap cursor-pointer shadow-md"
+                    style={{
+                      top: `${-Math.max(46, 36 / zoom)}px`,
+                      padding: `${Math.max(6, 5 / zoom)}px ${Math.max(14, 11 / zoom)}px`,
+                      fontSize: `${Math.min(28, Math.max(16, 11 / zoom))}px`,
+                    }}
+                  >
+                    {selectedEntry.el.objectFit === 'cover'
+                      ? 'Encajar al marco'
+                      : 'Llenar el marco'}
+                  </button>
+                )}
+
                 {(['nw', 'ne', 'sw', 'se', 'e', 'w'] as ResizeHandle[]).map((handle) => {
                   const posStyle: React.CSSProperties = {
                     width: `${handleSize}px`,

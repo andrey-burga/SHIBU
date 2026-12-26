@@ -1,3 +1,4 @@
+import { useRef, useState } from 'react';
 import {
   AlignCenter,
   AlignLeft,
@@ -9,11 +10,14 @@ import {
   Image as ImageIcon,
   Italic,
   Layers,
+  Loader2,
   Shapes,
   Sparkles,
   Trash2,
   Type,
+  Upload,
 } from 'lucide-react';
+import { resolveImageFileSrc } from '../../utils/imageUpload';
 import type {
   CanvasElement,
   CarouselProject,
@@ -51,6 +55,9 @@ interface StudioInspectorProps {
   onUpdateSlideLabel: (label: string) => void;
   onChangeFormat: (format: FormatId) => void;
   onExportCurrentSlide: () => void;
+  isProUser?: boolean;
+  onNotify?: (message: string, isError?: boolean) => void;
+  onToggleAutoPagination: () => void;
 }
 
 function getElementIcon(el: CanvasElement) {
@@ -93,6 +100,9 @@ export function StudioInspector({
   onUpdateSlideLabel,
   onChangeFormat,
   onExportCurrentSlide,
+  isProUser = false,
+  onNotify,
+  onToggleAutoPagination,
 }: StudioInspectorProps) {
   const activeSlide = project.slides[activeSlideIndex];
   if (!activeSlide) return null;
@@ -221,6 +231,23 @@ export function StudioInspector({
             </div>
 
             <div className="border-t border-[#E5E2DC] pt-4">
+              <label className="flex items-center justify-between gap-3 cursor-pointer mb-4">
+                <div>
+                  <div className="text-xs font-medium text-[#141413]">
+                    Numeración y flecha automática
+                  </div>
+                  <div className="text-[10px] text-[#6E6D6A] mt-0.5 leading-snug">
+                    «01 / N» y flecha → sutil en todo el carrusel
+                  </div>
+                </div>
+                <input
+                  type="checkbox"
+                  checked={Boolean(project.autoPagination)}
+                  onChange={onToggleAutoPagination}
+                  className="w-4 h-4 accent-[#141413] cursor-pointer shrink-0"
+                />
+              </label>
+
               <button
                 type="button"
                 onClick={onExportCurrentSlide}
@@ -309,6 +336,8 @@ export function StudioInspector({
             {selectedElement.type === 'image' && (
               <ImageInspectorSection
                 el={selectedElement}
+                isProUser={isProUser}
+                onNotify={onNotify}
                 onChange={(patch) => onUpdateElement(selectedElement.id, patch)}
               />
             )}
@@ -615,28 +644,101 @@ function TextInspectorSection({
 
 function ImageInspectorSection({
   el,
+  isProUser,
+  onNotify,
   onChange,
 }: {
   el: ImageElement;
+  isProUser: boolean;
+  onNotify?: (message: string, isError?: boolean) => void;
   onChange: (patch: Partial<ImageElement>) => void;
 }) {
+  const fileInputRef = useRef<HTMLInputElement>(null);
+  const [replacing, setReplacing] = useState(false);
+  const [urlDraft, setUrlDraft] = useState('');
+
+  const handleFileReplace = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    if (!file.type.startsWith('image/')) {
+      onNotify?.('Selecciona un archivo de imagen válido (JPG, PNG, WebP).', true);
+      return;
+    }
+    setReplacing(true);
+    try {
+      const src = await resolveImageFileSrc(file, isProUser, onNotify);
+      onChange({
+        src,
+        alt: file.name.replace(/\.[^.]+$/, '') || el.alt,
+      });
+      if (!isProUser) {
+        onNotify?.('Imagen reemplazada conservando posición y estilo.');
+      }
+    } catch {
+      onNotify?.('No se pudo reemplazar la imagen.', true);
+    } finally {
+      setReplacing(false);
+      if (fileInputRef.current) fileInputRef.current.value = '';
+    }
+  };
+
+  const handleApplyUrl = (e: React.FormEvent) => {
+    e.preventDefault();
+    const cleaned = urlDraft.trim();
+    if (!cleaned) return;
+    if (!/^https?:\/\//i.test(cleaned) && !cleaned.startsWith('/')) {
+      onNotify?.('Introduce una URL válida que empiece con https://', true);
+      return;
+    }
+    onChange({ src: cleaned });
+    setUrlDraft('');
+    onNotify?.('Imagen actualizada desde URL.');
+  };
+
   return (
     <div className="space-y-3.5 border-t border-[#E5E2DC] pt-4">
       <div>
-        <span className="text-[11px] text-[#6E6D6A] block mb-1.5">Ajuste de encuadre</span>
+        <input
+          ref={fileInputRef}
+          type="file"
+          accept="image/*"
+          onChange={handleFileReplace}
+          className="hidden"
+        />
+        <button
+          type="button"
+          disabled={replacing}
+          onClick={() => fileInputRef.current?.click()}
+          className="w-full inline-flex items-center justify-center gap-2 py-2.5 px-3 bg-[#111111] text-[#FAF9F6] text-xs font-medium hover:bg-[#2A2927] disabled:opacity-60 transition-colors cursor-pointer"
+        >
+          {replacing ? (
+            <Loader2 className="w-3.5 h-3.5 animate-spin shrink-0" strokeWidth={2} />
+          ) : (
+            <Upload className="w-3.5 h-3.5 shrink-0" strokeWidth={1.8} />
+          )}
+          <span>{replacing ? 'Reemplazando...' : 'Reemplazar imagen'}</span>
+        </button>
+        <p className="text-[10px] text-[#6E6D6A] mt-1.5 leading-snug">
+          Conserva tamaño, posición, rotación, bordes y opacidad. También puedes soltar un archivo
+          encima en el lienzo.
+        </p>
+      </div>
+
+      <div>
+        <span className="text-[11px] text-[#6E6D6A] block mb-1.5">Ajustar imagen al marco</span>
         <div className="grid grid-cols-2 gap-1.5">
           {(['cover', 'contain'] as const).map((fit) => (
             <button
               key={fit}
               type="button"
               onClick={() => onChange({ objectFit: fit })}
-              className={`py-1.5 text-xs border cursor-pointer ${
+              className={`py-1.5 text-xs border transition-colors cursor-pointer ${
                 el.objectFit === fit
                   ? 'bg-[#141413] text-[#FAF9F6] border-[#141413]'
-                  : 'bg-[#FAF9F6] text-[#141413] border-[#E5E2DC]'
+                  : 'bg-[#FAF9F6] text-[#141413] border-[#E5E2DC] hover:border-[#141413]'
               }`}
             >
-              {fit === 'cover' ? 'Cubrir (cover)' : 'Contener'}
+              {fit === 'cover' ? 'Llenar (cover)' : 'Encajar (contain)'}
             </button>
           ))}
         </div>
@@ -668,16 +770,24 @@ function ImageInspectorSection({
         />
       </label>
 
-      <label className="block">
-        <span className="text-[11px] text-[#6E6D6A] block mb-1">URL de imagen</span>
-        <input
-          type="text"
-          value={el.src.startsWith('data:') ? '' : el.src}
-          placeholder={el.src.startsWith('data:') ? 'Imagen subida localmente' : 'https://...'}
-          onChange={(e) => onChange({ src: e.target.value })}
-          className="w-full px-2.5 py-1.5 text-xs border border-[#E5E2DC] bg-[#FAF9F6] text-[#141413]"
-        />
-      </label>
+      <form onSubmit={handleApplyUrl} className="space-y-1.5">
+        <span className="text-[11px] text-[#6E6D6A] block">Reemplazar por URL</span>
+        <div className="flex items-center gap-1.5">
+          <input
+            type="text"
+            value={urlDraft}
+            onChange={(e) => setUrlDraft(e.target.value)}
+            placeholder="https://..."
+            className="flex-1 min-w-0 px-2.5 py-1.5 text-xs border border-[#E5E2DC] bg-[#FAF9F6] text-[#141413] focus:outline-none focus:border-[#141413]"
+          />
+          <button
+            type="submit"
+            className="px-2.5 py-1.5 text-[11px] font-medium border border-[#E5E2DC] bg-[#FFFFFF] text-[#141413] hover:border-[#141413] transition-colors cursor-pointer shrink-0"
+          >
+            Usar
+          </button>
+        </div>
+      </form>
     </div>
   );
 }
