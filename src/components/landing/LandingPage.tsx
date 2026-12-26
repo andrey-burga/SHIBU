@@ -200,8 +200,8 @@ export function LandingPage({
               <p className="text-xs text-[#6E6D6A] mt-1">Continuidad entre diapositivas</p>
             </div>
             <div>
-              <p className="text-[#141413] font-medium">16 plantillas</p>
-              <p className="text-xs text-[#6E6D6A] mt-1">7 gratuitas · 9 colección Pro</p>
+              <p className="text-[#141413] font-medium">24 plantillas</p>
+              <p className="text-xs text-[#6E6D6A] mt-1">10 gratuitas · 14 colección Pro</p>
             </div>
             <div>
               <p className="text-[#141413] font-medium">Modo Invitado Free</p>
@@ -400,11 +400,11 @@ export function LandingPage({
                   </p>
                   <ul className="space-y-2.5 text-sm text-[#2A2927]">
                     {[
-                      '7 plantillas base (editorial, personal y viajes)',
+                      '10 plantillas gratuitas (editorial, personal, viajes y negocios)',
                       'Lienzo en blanco 4:5 y 9:16',
                       'Editor panorámico con vista previa de Instagram',
                       'Guardado automático local en el navegador',
-                      'Exportación ZIP en PNG 1x',
+                      'Exportación PNG 1x (con firma sutil)',
                     ].map((item) => (
                       <li key={item} className="flex items-start gap-2.5">
                         <Check className="w-4 h-4 text-[#6E6D6A] shrink-0 mt-0.5" strokeWidth={1.75} />
@@ -435,9 +435,9 @@ export function LandingPage({
                   </p>
                   <ul className="space-y-2.5 text-sm text-[#141413]">
                     {[
-                      'Las 16 plantillas editoriales completas',
+                      'Las 24 plantillas editoriales completas',
                       'Kit de Marca guardado (paleta, tipografía y @usuario)',
-                      'Exportación PNG 2x Retina y JPG optimizado sin marca',
+                      'Exportación PNG 2x Retina y JPG optimizado sin marca de agua',
                       'Subida directa de imágenes en Cloudinary',
                       'Guardado en la nube opcional y proyectos sincronizados',
                     ].map((item) => (

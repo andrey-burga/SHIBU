@@ -10,7 +10,6 @@ interface SlideContentProps {
   slideIndex: number;
   className?: string;
   showGridGuides?: boolean;
-  exportWatermark?: boolean;
 }
 
 /**
@@ -18,7 +17,7 @@ interface SlideContentProps {
  * and miniature previews. Renders neighboring panoramic elements seamlessly clipped to the slide frame.
  */
 export const SlideContent = forwardRef<HTMLDivElement, SlideContentProps>(function SlideContent(
-  { project, slideIndex, className = '', showGridGuides = false, exportWatermark = false },
+  { project, slideIndex, className = '', showGridGuides = false },
   ref
 ) {
   const format = CAROUSEL_FORMATS[project.format];
@@ -102,19 +101,6 @@ export const SlideContent = forwardRef<HTMLDivElement, SlideContentProps>(functi
               →
             </span>
           )}
-        </div>
-      )}
-
-      {exportWatermark && (
-        <div
-          className="absolute bottom-6 right-8 pointer-events-none z-[999] font-editorial tracking-[0.2em]"
-          style={{
-            fontSize: '18px',
-            color: darkBg ? '#FAF9F6' : '#141413',
-            opacity: 0.42,
-          }}
-        >
-          SHIBUI
         </div>
       )}
     </div>

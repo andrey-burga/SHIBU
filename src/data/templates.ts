@@ -5,6 +5,10 @@ import {
   SHIBUI_LIFESTYLE_FREE_TEMPLATES,
   SHIBUI_LIFESTYLE_PRO_TEMPLATES,
 } from './lifestyleTemplates';
+import {
+  SHIBUI_EXTRA_FREE_TEMPLATES,
+  SHIBUI_EXTRA_PRO_TEMPLATES,
+} from './extraTemplates';
 
 const IMG_ARCH = '/src/assets/images/shibui_arch_light_1798241948069.jpg';
 const IMG_CERAMICS = '/src/assets/images/shibui_ceramics_still_1798241948420.jpg';
@@ -1946,6 +1950,8 @@ export const SHIBUI_TEMPLATES: TemplateDefinition[] = [
     createProject: createNotasDeEstudio,
   },
   ...SHIBUI_LIFESTYLE_FREE_TEMPLATES,
+  ...SHIBUI_EXTRA_FREE_TEMPLATES,
   ...SHIBUI_PRO_TEMPLATES,
   ...SHIBUI_LIFESTYLE_PRO_TEMPLATES,
+  ...SHIBUI_EXTRA_PRO_TEMPLATES,
 ];

@@ -348,7 +348,7 @@ export function StudioTopbar({
               ) : (
                 <div className="space-y-3">
                   <div className="flex items-center justify-between text-[11px] text-[#6E6D6A]">
-                    <span>PNG estándar (1x)</span>
+                    <span>PNG estándar 1x · con firma sutil</span>
                     <span className="font-mono tabular-nums text-[#141413]">
                       {formatMeta.width}×{formatMeta.height}
                     </span>

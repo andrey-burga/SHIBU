@@ -744,6 +744,7 @@ export function StudioPage({ initialProject, onBackHome }: StudioPageProps) {
         pixelRatio,
         exportFormat: resolvedFormat,
         jpegQuality: 0.92,
+        includeWatermark: !isProUser,
         onProgress: (current, total) => {
           setExportState({ exporting: true, current, total });
         },
@@ -751,7 +752,7 @@ export function StudioPage({ initialProject, onBackHome }: StudioPageProps) {
       showToast(
         isProUser
           ? `ZIP ${resolvedFormat.toUpperCase()} 2x Retina descargado (${count} diapositivas sin marca).`
-          : `ZIP descargado con ${count} diapositivas en PNG estándar (1x).`
+          : `ZIP descargado con ${count} diapositivas en PNG 1x (con firma sutil).`
       );
     } catch (err) {
       console.error('Error al exportar ZIP:', err);
@@ -773,11 +774,13 @@ export function StudioPage({ initialProject, onBackHome }: StudioPageProps) {
         project,
         activeSlideIndex,
         isProUser ? 2 : 1,
-        'png'
+        'png',
+        0.92,
+        !isProUser
       );
       showToast(
         `Diapositiva ${String(activeSlideIndex + 1).padStart(2, '0')} descargada en PNG${
-          isProUser ? ' 2x Retina' : ''
+          isProUser ? ' 2x Retina sin marca' : ' 1x (con firma sutil)'
         }.`
       );
     } catch (err) {
@@ -959,7 +962,6 @@ export function StudioPage({ initialProject, onBackHome }: StudioPageProps) {
             }}
             project={project}
             slideIndex={idx}
-            exportWatermark={!isProUser}
           />
         ))}
       </div>
