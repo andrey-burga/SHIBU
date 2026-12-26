@@ -69,14 +69,14 @@ export function ProjectsModal({
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center bg-[#141413]/45 backdrop-blur-[2px] p-4"
+      className="shibui-modal-backdrop fixed inset-0 z-50 flex items-center justify-center bg-[#141413]/45 backdrop-blur-[2px] p-4"
       role="dialog"
       aria-modal="true"
       aria-labelledby="shibui-projects-title"
       onClick={onClose}
     >
       <div
-        className="w-full max-w-xl bg-[#FAF9F6] border border-[#E5E2DC] text-[#141413] p-6 md:p-8 relative max-h-[82vh] flex flex-col"
+        className="shibui-modal-card w-full max-w-xl bg-[#FAF9F6] border border-[#E5E2DC] text-[#141413] p-6 md:p-8 relative max-h-[82vh] flex flex-col"
         onClick={(e) => e.stopPropagation()}
       >
         <button

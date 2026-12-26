@@ -5,7 +5,8 @@ import { useAuth } from '../../context/AuthContext';
 interface ProModalProps {
   open: boolean;
   onClose: () => void;
-  context?: 'cloud-save' | 'landing';
+  context?: 'cloud-save' | 'landing' | 'pro-template';
+  lockedTemplateName?: string | null;
   onAuthSuccess?: () => void;
 }
 
@@ -13,6 +14,7 @@ export function ProModal({
   open,
   onClose,
   context = 'cloud-save',
+  lockedTemplateName = null,
   onAuthSuccess,
 }: ProModalProps) {
   const { user, login, register, logout } = useAuth();
@@ -67,14 +69,14 @@ export function ProModal({
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center bg-[#141413]/45 backdrop-blur-[2px] p-4"
+      className="shibui-modal-backdrop fixed inset-0 z-50 flex items-center justify-center bg-[#141413]/45 backdrop-blur-[2px] p-4"
       role="dialog"
       aria-modal="true"
       aria-labelledby="shibui-pro-title"
       onClick={onClose}
     >
       <div
-        className="w-full max-w-md bg-[#FAF9F6] border border-[#E5E2DC] text-[#141413] p-7 md:p-9 relative"
+        className="shibui-modal-card w-full max-w-md bg-[#FAF9F6] border border-[#E5E2DC] text-[#141413] p-7 md:p-9 relative"
         onClick={(e) => e.stopPropagation()}
       >
         <button
@@ -139,12 +141,16 @@ export function ProModal({
               className="font-editorial text-3xl leading-[1.12] tracking-[-0.02em] text-[#141413] mb-2"
               style={{ textWrap: 'balance' }}
             >
-              {context === 'cloud-save'
+              {context === 'pro-template' && lockedTemplateName
+                ? `«${lockedTemplateName}» es exclusiva de SHIBUI Pro`
+                : context === 'cloud-save'
                 ? 'Sincroniza tus historias en la nube'
                 : 'Accede a tu estudio editorial'}
             </h2>
             <p className="text-sm leading-relaxed text-[#6E6D6A] mb-6">
-              Guarda proyectos en PostgreSQL y sube fotografías en alta resolución. Sin cuenta, el Modo Free sigue activo en tu dispositivo.
+              {context === 'pro-template'
+                ? 'Inicia sesión o crea tu cuenta Pro para desbloquear todas las plantillas editoriales premium, guardar en la nube y subir fotos optimizadas.'
+                : 'Guarda proyectos en PostgreSQL y sube fotografías en alta resolución. Sin cuenta, el Modo Free sigue activo en tu dispositivo.'}
             </p>
 
             {/* Tabs */}

@@ -343,7 +343,8 @@ export function StudioCanvas({
       onPointerCancel={handlePointerUp}
     >
       <div
-        className="relative shrink-0 my-auto"
+        key={viewMode}
+        className="shibui-canvas-mode relative shrink-0 my-auto"
         style={{
           width: `${worldWidth * zoom}px`,
           height: `${(slideHeight + 68) * zoom}px`,

@@ -74,12 +74,92 @@
   font-variant-numeric: tabular-nums;
 }
 
+/* Editorial motion system — compositor-only (opacity + transform) */
+@keyframes shibui-fade-up {
+  from {
+    opacity: 0;
+    transform: translateY(14px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes shibui-fade-in {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes shibui-panel-settle {
+  from {
+    opacity: 0;
+    transform: translateX(-6px);
+  }
+  to {
+    opacity: 1;
+    transform: translateX(0);
+  }
+}
+
+@keyframes shibui-modal-in {
+  from {
+    opacity: 0;
+    transform: translateY(10px) scale(0.985);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+@keyframes shibui-canvas-switch {
+  from {
+    opacity: 0.4;
+    transform: scale(0.992);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+.shibui-view-enter {
+  animation: shibui-fade-up 420ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.shibui-stagger {
+  animation: shibui-fade-up 520ms cubic-bezier(0.22, 1, 0.36, 1) both;
+  animation-delay: calc(var(--stagger-i, 0) * 65ms);
+}
+
+.shibui-panel-enter {
+  animation: shibui-panel-settle 240ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.shibui-modal-backdrop {
+  animation: shibui-fade-in 200ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.shibui-modal-card {
+  animation: shibui-modal-in 280ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.shibui-canvas-mode {
+  animation: shibui-canvas-switch 280ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
 @media (prefers-reduced-motion: reduce) {
   html {
     scroll-behavior: auto;
   }
   *, *::before, *::after {
     animation-duration: 0.01ms !important;
+    animation-delay: 0ms !important;
     transition-duration: 0.01ms !important;
   }
 }

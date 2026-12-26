@@ -55,6 +55,11 @@ export function StudioPage({ initialProject, onBackHome }: StudioPageProps) {
     getLastSavedTimestamp()
   );
   const [proModalOpen, setProModalOpen] = useState(false);
+  const [proModalContext, setProModalContext] = useState<'cloud-save' | 'pro-template'>(
+    'cloud-save'
+  );
+  const [lockedTemplate, setLockedTemplate] = useState<TemplateDefinition | null>(null);
+  const isProUser = user?.plan === 'pro';
   const [exportState, setExportState] = useState({
     exporting: false,
     current: 0,
@@ -375,6 +380,12 @@ export function StudioPage({ initialProject, onBackHome }: StudioPageProps) {
   };
 
   const handleLoadTemplate = (template: TemplateDefinition) => {
+    if (template.isPro && !isProUser) {
+      setLockedTemplate(template);
+      setProModalContext('pro-template');
+      setProModalOpen(true);
+      return;
+    }
     const nextProject = template.createProject();
     setProject(nextProject);
     setHistory([nextProject]);
@@ -589,7 +600,11 @@ export function StudioPage({ initialProject, onBackHome }: StudioPageProps) {
         canRedo={historyIndex < history.length - 1}
         onUndo={handleUndo}
         onRedo={handleRedo}
-        onOpenProModal={() => setProModalOpen(true)}
+        onOpenProModal={() => {
+          setLockedTemplate(null);
+          setProModalContext('cloud-save');
+          setProModalOpen(true);
+        }}
         onOpenProjectsModal={() => setProjectsModalOpen(true)}
         onSaveCloud={handleSaveCloud}
         onExportZip={handleExportZip}
@@ -603,6 +618,7 @@ export function StudioPage({ initialProject, onBackHome }: StudioPageProps) {
           project={project}
           activeSlideIndex={activeSlideIndex}
           isAuthenticated={Boolean(user)}
+          isProUser={isProUser}
           onNotify={showToast}
           onAddElement={handleAddElement}
           onLoadTemplate={handleLoadTemplate}
@@ -723,9 +739,29 @@ export function StudioPage({ initialProject, onBackHome }: StudioPageProps) {
 
       <ProModal
         open={proModalOpen}
-        onClose={() => setProModalOpen(false)}
-        context="cloud-save"
-        onAuthSuccess={() => showToast('Sesión iniciada. Ya puedes guardar en la nube.')}
+        onClose={() => {
+          setProModalOpen(false);
+          setLockedTemplate(null);
+        }}
+        context={proModalContext}
+        lockedTemplateName={lockedTemplate?.name || null}
+        onAuthSuccess={() => {
+          if (lockedTemplate) {
+            const nextProject = lockedTemplate.createProject();
+            setProject(nextProject);
+            setHistory([nextProject]);
+            setHistoryIndex(0);
+            setCloudProjectId(null);
+            setCloudDirty(true);
+            setActiveSlideIndex(0);
+            setSelectedElementId(null);
+            setZoom(nextProject.format === '9:16' ? 0.28 : 0.34);
+            showToast(`Plantilla Pro «${lockedTemplate.name}» desbloqueada.`);
+            setLockedTemplate(null);
+          } else {
+            showToast('Sesión iniciada. Ya puedes guardar en la nube.');
+          }
+        }}
       />
 
       <ProjectsModal

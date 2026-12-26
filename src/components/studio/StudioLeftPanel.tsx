@@ -14,10 +14,15 @@ import type {
   CanvasElement,
   CarouselProject,
   FormatId,
+  TemplateCategory,
   TemplateDefinition,
   ToolTab,
 } from '../../types/shibui';
-import { CAROUSEL_FORMATS, EDITORIAL_SWATCHES } from '../../types/shibui';
+import {
+  CAROUSEL_FORMATS,
+  EDITORIAL_SWATCHES,
+  TEMPLATE_CATEGORIES,
+} from '../../types/shibui';
 import { uploadImage } from '../../utils/api';
 import { createId } from '../../utils/id';
 import { SafeImage } from '../common/SafeImage';
@@ -29,6 +34,7 @@ interface StudioLeftPanelProps {
   project: CarouselProject;
   activeSlideIndex: number;
   isAuthenticated?: boolean;
+  isProUser?: boolean;
   onNotify?: (message: string, isError?: boolean) => void;
   onAddElement: (element: CanvasElement) => void;
   onLoadTemplate: (template: TemplateDefinition) => void;
@@ -83,6 +89,7 @@ export function StudioLeftPanel({
   project,
   activeSlideIndex,
   isAuthenticated = false,
+  isProUser = false,
   onNotify,
   onAddElement,
   onLoadTemplate,
@@ -93,6 +100,7 @@ export function StudioLeftPanel({
   const [urlInput, setUrlInput] = useState('');
   const [uploadError, setUploadError] = useState<string | null>(null);
   const [uploadingPhoto, setUploadingPhoto] = useState(false);
+  const [templateFilter, setTemplateFilter] = useState<'Todas' | TemplateCategory>('Todas');
   const fileInputRef = useRef<HTMLInputElement>(null);
 
   const activeSlide = project.slides[activeSlideIndex];
@@ -222,7 +230,10 @@ export function StudioLeftPanel({
       </nav>
 
       {/* Drawer content */}
-      <div className="w-[264px] xl:w-[280px] overflow-y-auto shibui-scroll p-4 flex flex-col gap-5">
+      <div
+        key={activeTab}
+        className="shibui-panel-enter w-[264px] xl:w-[280px] overflow-y-auto shibui-scroll p-4 flex flex-col gap-5"
+      >
         {activeTab === 'templates' && (
           <>
             <div>
@@ -257,22 +268,55 @@ export function StudioLeftPanel({
             </div>
 
             <div className="border-t border-[#E5E2DC] pt-4">
-              <h2 className="text-xs font-semibold text-[#141413] mb-3">Plantillas editoriales</h2>
-              <div className="space-y-3">
-                {SHIBUI_TEMPLATES.map((tpl) => {
+              <h2 className="text-xs font-semibold text-[#141413] mb-2.5">
+                Plantillas editoriales
+              </h2>
+
+              <div className="flex flex-wrap gap-1 mb-3.5">
+                {TEMPLATE_CATEGORIES.map((category) => {
+                  const active = templateFilter === category;
+                  return (
+                    <button
+                      key={category}
+                      type="button"
+                      onClick={() => setTemplateFilter(category)}
+                      className={`px-2 py-1 text-[10px] font-medium border transition-colors cursor-pointer whitespace-nowrap ${
+                        active
+                          ? 'bg-[#141413] text-[#FAF9F6] border-[#141413]'
+                          : 'bg-[#FAF9F6] text-[#6E6D6A] border-[#E5E2DC] hover:text-[#141413] hover:border-[#141413]'
+                      }`}
+                    >
+                      {category}
+                    </button>
+                  );
+                })}
+              </div>
+
+              <div key={templateFilter} className="space-y-3">
+                {SHIBUI_TEMPLATES.filter(
+                  (tpl) => templateFilter === 'Todas' || tpl.category === templateFilter
+                ).map((tpl, idx) => {
                   const preview = templatePreviews[tpl.id];
                   const isCurrent = project.templateId === tpl.id;
+                  const isLocked = Boolean(tpl.isPro && !isProUser);
                   return (
                     <button
                       key={tpl.id}
                       type="button"
                       onClick={() => onLoadTemplate(tpl)}
-                      className={`w-full text-left border transition-colors overflow-hidden cursor-pointer ${
+                      style={{ '--stagger-i': Math.min(idx, 5) } as React.CSSProperties}
+                      className={`shibui-stagger relative w-full text-left border transition-colors overflow-hidden cursor-pointer ${
                         isCurrent
                           ? 'border-[#141413] bg-[#FAF9F6]'
                           : 'border-[#E5E2DC] bg-[#FFFFFF] hover:border-[#141413]'
                       }`}
                     >
+                      {tpl.isPro && (
+                        <span className="absolute top-2 right-2 z-10 px-1.5 py-0.5 text-[9px] font-mono font-medium tracking-[0.1em] bg-[#141413] text-[#FAF9F6]">
+                          PRO
+                        </span>
+                      )}
+
                       <div className="bg-[#ECE8E0]/60 py-3 px-3 flex items-center justify-center gap-1.5 border-b border-[#E5E2DC]">
                         <SlideMiniPreview
                           project={preview}
@@ -294,9 +338,14 @@ export function StudioLeftPanel({
                             {tpl.format} · {tpl.slideCount}p
                           </span>
                         </div>
-                        <p className="text-[11px] text-[#6E6D6A] mt-1 leading-snug">
-                          {tpl.category}
-                        </p>
+                        <div className="flex items-center justify-between text-[11px] text-[#6E6D6A] mt-1 leading-snug">
+                          <span>{tpl.category}</span>
+                          {isLocked && (
+                            <span className="text-[10px] font-medium text-[#C84B31]">
+                              Plan Pro
+                            </span>
+                          )}
+                        </div>
                       </div>
                     </button>
                   );

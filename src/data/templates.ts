@@ -1,5 +1,6 @@
 import type { CarouselProject, TemplateDefinition } from '../types/shibui';
 import { createId } from '../utils/id';
+import { SHIBUI_PRO_TEMPLATES } from './proTemplates';
 
 const IMG_ARCH = '/src/assets/images/shibui_arch_light_1798241948069.jpg';
 const IMG_CERAMICS = '/src/assets/images/shibui_ceramics_still_1798241948420.jpg';
@@ -1895,45 +1896,50 @@ export const SHIBUI_TEMPLATES: TemplateDefinition[] = [
   {
     id: 'manifiesto-editorial',
     name: 'Manifiesto Editorial',
-    category: 'Opinión & Marca',
+    category: 'Editorial',
     description: 'Alternancia rítmica entre papel hueso y negro tinta con tipografía Playfair de alto contraste.',
     format: '4:5',
     slideCount: 5,
     tags: ['Editorial', 'Alto contraste', '5 páginas'],
     accentColor: '#C84B31',
+    isPro: false,
     createProject: createManifiestoEditorial,
   },
   {
     id: 'ensayo-visual',
     name: 'Ensayo Visual',
-    category: 'Fotografía & Arte',
+    category: 'Fotografía',
     description: 'Composición pausada tipo revista impresa para presentar series fotográficas y reflexiones breves.',
     format: '4:5',
     slideCount: 4,
     tags: ['Galería', 'Instrument Serif', '4 páginas'],
     accentColor: '#8C6D53',
+    isPro: false,
     createProject: createEnsayoVisual,
   },
   {
     id: 'galeria-continua',
     name: 'Galería Continua',
-    category: 'Panorámica',
+    category: 'Storytelling',
     description: 'Fotografía y titular que atraviesan la costura entre diapositivas con corte exacto al exportar.',
     format: '4:5',
     slideCount: 4,
     tags: ['Panorámica', 'Sin cortes', '4 páginas'],
     accentColor: '#141413',
+    isPro: false,
     createProject: createGaleriaContinua,
   },
   {
     id: 'notas-de-estudio',
     name: 'Notas de Estudio',
-    category: 'Historias 9:16',
+    category: 'Historias',
     description: 'Formato vertical listo para Instagram Stories con apuntes numerados y zonas seguras.',
     format: '9:16',
     slideCount: 4,
     tags: ['Stories 9:16', 'Minimalista', '4 páginas'],
     accentColor: '#C84B31',
+    isPro: false,
     createProject: createNotasDeEstudio,
   },
+  ...SHIBUI_PRO_TEMPLATES,
 ];

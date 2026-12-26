@@ -120,15 +120,32 @@ export interface CarouselProject {
   slides: Slide[];
 }
 
+export type TemplateCategory =
+  | 'Editorial'
+  | 'Fotografía'
+  | 'Negocios'
+  | 'Storytelling'
+  | 'Historias';
+
+export const TEMPLATE_CATEGORIES: ('Todas' | TemplateCategory)[] = [
+  'Todas',
+  'Editorial',
+  'Fotografía',
+  'Negocios',
+  'Storytelling',
+  'Historias',
+];
+
 export interface TemplateDefinition {
   id: string;
   name: string;
-  category: string;
+  category: TemplateCategory;
   description: string;
   format: FormatId;
   slideCount: number;
   tags: string[];
   accentColor: string;
+  isPro?: boolean;
   createProject: () => CarouselProject;
 }
 

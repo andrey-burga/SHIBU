@@ -16,6 +16,7 @@ function readInitialRoute(): AppRoute {
 
 function AppShell() {
   const { user } = useAuth();
+  const isProUser = user?.plan === 'pro';
   const [route, setRoute] = useState<AppRoute>(readInitialRoute);
   const [savedDraft, setSavedDraft] = useState<CarouselProject | null>(() =>
     loadGuestProject()
@@ -26,6 +27,7 @@ function AppShell() {
     return SHIBUI_TEMPLATES[0].createProject();
   });
   const [proModalOpen, setProModalOpen] = useState(false);
+  const [lockedTemplate, setLockedTemplate] = useState<TemplateDefinition | null>(null);
 
   const navigate = useCallback((next: AppRoute) => {
     setRoute(next);
@@ -68,39 +70,65 @@ function AppShell() {
     navigate('studio');
   };
 
-  const handleSelectTemplate = (template: TemplateDefinition) => {
+  const openTemplateInStudio = (template: TemplateDefinition) => {
     const fresh = template.createProject();
     setActiveProject(fresh);
     saveGuestProject(fresh);
     navigate('studio');
   };
 
+  const handleSelectTemplate = (template: TemplateDefinition) => {
+    if (template.isPro && !isProUser) {
+      setLockedTemplate(template);
+      setProModalOpen(true);
+      return;
+    }
+    openTemplateInStudio(template);
+  };
+
   if (route === 'studio') {
     return (
-      <StudioPage
-        key={activeProject.id}
-        initialProject={activeProject}
-        onBackHome={() => navigate('landing')}
-      />
+      <div key="route-studio" className="shibui-view-enter">
+        <StudioPage
+          key={activeProject.id}
+          initialProject={activeProject}
+          onBackHome={() => navigate('landing')}
+        />
+      </div>
     );
   }
 
   return (
-    <>
+    <div key="route-landing" className="shibui-view-enter">
       <LandingPage
         onOpenStudio={handleOpenStudio}
         onSelectTemplate={handleSelectTemplate}
-        onOpenPro={() => setProModalOpen(true)}
+        onOpenPro={() => {
+          setLockedTemplate(null);
+          setProModalOpen(true);
+        }}
         hasSavedDraft={Boolean(savedDraft)}
         onResumeDraft={handleResumeDraft}
         userName={user?.name}
+        isProUser={isProUser}
       />
       <ProModal
         open={proModalOpen}
-        onClose={() => setProModalOpen(false)}
-        context="landing"
+        onClose={() => {
+          setProModalOpen(false);
+          setLockedTemplate(null);
+        }}
+        context={lockedTemplate ? 'pro-template' : 'landing'}
+        lockedTemplateName={lockedTemplate?.name || null}
+        onAuthSuccess={() => {
+          if (lockedTemplate) {
+            const target = lockedTemplate;
+            setLockedTemplate(null);
+            openTemplateInStudio(target);
+          }
+        }}
       />
-    </>
+    </div>
   );
 }
 

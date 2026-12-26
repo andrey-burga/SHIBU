@@ -1,7 +1,12 @@
-import { useMemo } from 'react';
+import { useMemo, useState } from 'react';
 import { ArrowRight, ArrowUpRight } from 'lucide-react';
 import { SHIBUI_TEMPLATES } from '../../data/templates';
-import type { CarouselProject, TemplateDefinition } from '../../types/shibui';
+import {
+  TEMPLATE_CATEGORIES,
+  type CarouselProject,
+  type TemplateCategory,
+  type TemplateDefinition,
+} from '../../types/shibui';
 import { LandingHeader } from './LandingHeader';
 import { SlideMiniPreview } from './SlideMiniPreview';
 
@@ -12,6 +17,7 @@ interface LandingPageProps {
   hasSavedDraft: boolean;
   onResumeDraft: () => void;
   userName?: string | null;
+  isProUser?: boolean;
 }
 
 const ESSENCES = [
@@ -42,7 +48,12 @@ export function LandingPage({
   hasSavedDraft,
   onResumeDraft,
   userName,
+  isProUser = false,
 }: LandingPageProps) {
+  const [selectedCategory, setSelectedCategory] = useState<'Todas' | TemplateCategory>(
+    'Todas'
+  );
+
   // Memoize sample template instances so previews are crisp and stable
   const previewProjects = useMemo(() => {
     const map: Record<string, CarouselProject> = {};
@@ -51,6 +62,11 @@ export function LandingPage({
     }
     return map;
   }, []);
+
+  const filteredTemplates = useMemo(() => {
+    if (selectedCategory === 'Todas') return SHIBUI_TEMPLATES;
+    return SHIBUI_TEMPLATES.filter((t) => t.category === selectedCategory);
+  }, [selectedCategory]);
 
   const heroProject = previewProjects['galeria-continua'];
 
@@ -67,22 +83,31 @@ export function LandingPage({
         <section className="max-w-[1280px] mx-auto px-6 md:px-10 pt-14 pb-20 md:pt-20 md:pb-28">
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-12 lg:gap-14 items-stretch">
             <div className="lg:col-span-6 flex flex-col justify-center">
-              <p className="text-xs text-[#6E6D6A] tracking-[0.06em] mb-6">
+              <p
+                className="shibui-stagger text-xs text-[#6E6D6A] tracking-[0.06em] mb-6"
+                style={{ '--stagger-i': 0 } as React.CSSProperties}
+              >
                 Visual Storytelling Studio · Carruseles editoriales
               </p>
 
               <h1
-                className="font-editorial text-[42px] sm:text-[52px] xl:text-[62px] font-medium leading-[1.03] tracking-[-0.025em] text-[#141413] mb-7"
-                style={{ textWrap: 'balance' }}
+                className="shibui-stagger font-editorial text-[42px] sm:text-[52px] xl:text-[62px] font-medium leading-[1.03] tracking-[-0.025em] text-[#141413] mb-7"
+                style={{ textWrap: 'balance', '--stagger-i': 1 } as React.CSSProperties}
               >
                 No diseñes diapositivas. Cuenta historias que merezcan ser deslizadas.
               </h1>
 
-              <p className="text-[16px] md:text-[17px] leading-[1.65] text-[#6E6D6A] max-w-[52ch] mb-10">
+              <p
+                className="shibui-stagger text-[16px] md:text-[17px] leading-[1.65] text-[#6E6D6A] max-w-[52ch] mb-10"
+                style={{ '--stagger-i': 2 } as React.CSSProperties}
+              >
                 Un estudio minimalista de estética contemporánea para componer secuencias panorámicas en 4:5 y 9:16 y exportarlas listas para publicar en alta resolución.
               </p>
 
-              <div className="flex flex-wrap items-center gap-4">
+              <div
+                className="shibui-stagger flex flex-wrap items-center gap-4"
+                style={{ '--stagger-i': 3 } as React.CSSProperties}
+              >
                 <button
                   type="button"
                   onClick={onOpenStudio}
@@ -101,7 +126,10 @@ export function LandingPage({
               </div>
 
               {hasSavedDraft && (
-                <div className="mt-7 pt-6 border-t border-[#E5E2DC] flex items-center gap-3 text-sm text-[#6E6D6A]">
+                <div
+                  className="shibui-stagger mt-7 pt-6 border-t border-[#E5E2DC] flex items-center gap-3 text-sm text-[#6E6D6A]"
+                  style={{ '--stagger-i': 4 } as React.CSSProperties}
+                >
                   <span>Tienes un borrador guardado localmente.</span>
                   <button
                     type="button"
@@ -115,7 +143,10 @@ export function LandingPage({
             </div>
 
             {/* Right visual showcase: live continuous 2-slide spread */}
-            <div className="lg:col-span-6 flex items-center">
+            <div
+              className="shibui-stagger lg:col-span-6 flex items-center"
+              style={{ '--stagger-i': 2 } as React.CSSProperties}
+            >
               <div className="w-full bg-[#ECE8E0] border border-[#E5E2DC] p-6 sm:p-8 flex flex-col justify-between">
                 <div className="flex items-center justify-between text-xs text-[#6E6D6A] mb-5">
                   <span>Vista continua · 4:5</span>
@@ -165,8 +196,8 @@ export function LandingPage({
               <p className="text-xs text-[#6E6D6A] mt-1">Continuidad entre diapositivas</p>
             </div>
             <div>
-              <p className="text-[#141413] font-medium">Exportación ZIP</p>
-              <p className="text-xs text-[#6E6D6A] mt-1">PNGs de alta resolución</p>
+              <p className="text-[#141413] font-medium">10 plantillas</p>
+              <p className="text-xs text-[#6E6D6A] mt-1">4 gratuitas · 6 colección Pro</p>
             </div>
             <div>
               <p className="text-[#141413] font-medium">Modo Invitado Free</p>
@@ -209,7 +240,7 @@ export function LandingPage({
         {/* Interactive Template Gallery */}
         <section id="plantillas" className="border-t border-[#E5E2DC] bg-[#F6F4F0]">
           <div className="max-w-[1280px] mx-auto px-6 md:px-10 py-20 md:py-28">
-            <div className="flex flex-col md:flex-row md:items-end justify-between gap-6 mb-14">
+            <div className="flex flex-col md:flex-row md:items-end justify-between gap-6 mb-8">
               <div className="max-w-xl">
                 <p className="text-xs text-[#6E6D6A] mb-3">Colección editorial</p>
                 <h2
@@ -229,21 +260,62 @@ export function LandingPage({
               </button>
             </div>
 
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-8 md:gap-10">
-              {SHIBUI_TEMPLATES.map((template) => {
+            {/* Category filter bar */}
+            <div
+              className="flex items-center gap-1.5 overflow-x-auto pb-2 mb-10 border-b border-[#E5E2DC]"
+              role="tablist"
+              aria-label="Filtrar plantillas por categoría"
+            >
+              {TEMPLATE_CATEGORIES.map((category) => {
+                const active = selectedCategory === category;
+                return (
+                  <button
+                    key={category}
+                    type="button"
+                    role="tab"
+                    aria-selected={active}
+                    onClick={() => setSelectedCategory(category)}
+                    className={`px-3.5 py-2 text-xs font-medium transition-colors whitespace-nowrap shrink-0 cursor-pointer border-b-2 -mb-[9px] ${
+                      active
+                        ? 'text-[#141413] border-[#141413]'
+                        : 'text-[#6E6D6A] border-transparent hover:text-[#141413]'
+                    }`}
+                  >
+                    {category}
+                  </button>
+                );
+              })}
+            </div>
+
+            <div
+              key={selectedCategory}
+              className="grid grid-cols-1 md:grid-cols-2 gap-8 md:gap-10"
+            >
+              {filteredTemplates.map((template, idx) => {
                 const preview = previewProjects[template.id];
                 const isStory = template.format === '9:16';
                 const cardWidth = isStory ? 148 : 196;
+                const isPanoramic =
+                  template.id === 'galeria-continua' ||
+                  template.id === 'cronica-fotografica';
+                const isLocked = Boolean(template.isPro && !isProUser);
 
                 return (
                   <button
                     key={template.id}
                     type="button"
                     onClick={() => onSelectTemplate(template)}
-                    className="group text-left bg-[#FFFFFF] border border-[#E5E2DC] hover:border-[#141413] transition-colors flex flex-col cursor-pointer overflow-hidden"
+                    style={{ '--stagger-i': Math.min(idx, 5) } as React.CSSProperties}
+                    className="shibui-stagger group text-left bg-[#FFFFFF] border border-[#E5E2DC] hover:border-[#141413] transition-colors flex flex-col cursor-pointer overflow-hidden relative"
                   >
+                    {template.isPro && (
+                      <span className="absolute top-4 right-4 z-10 px-2 py-0.5 text-[10px] font-mono font-medium tracking-[0.12em] bg-[#141413] text-[#FAF9F6]">
+                        PRO
+                      </span>
+                    )}
+
                     <div className="bg-[#ECE8E0]/65 px-6 py-8 md:py-10 flex items-center justify-center gap-3 overflow-hidden border-b border-[#E5E2DC] min-h-[300px]">
-                      {template.id === 'galeria-continua' ? (
+                      {isPanoramic ? (
                         <div className="flex items-stretch transition-transform duration-300 ease-out group-hover:-translate-y-1">
                           <div className="shadow-sm">
                             <SlideMiniPreview project={preview} slideIndex={0} width={cardWidth} />
@@ -282,7 +354,9 @@ export function LandingPage({
                       </div>
 
                       <div className="mt-6 pt-4 border-t border-[#E5E2DC] flex items-center justify-between text-xs font-medium text-[#141413]">
-                        <span>Abrir en el estudio</span>
+                        <span>
+                          {isLocked ? 'Desbloquear con SHIBUI Pro' : 'Abrir en el estudio'}
+                        </span>
                         <ArrowRight
                           className="w-4 h-4 transition-transform duration-200 group-hover:translate-x-1"
                           strokeWidth={1.6}
