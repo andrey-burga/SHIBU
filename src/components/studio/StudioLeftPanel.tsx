@@ -1,0 +1,1012 @@
+import { useState, useRef, useMemo } from 'react';
+import {
+  Image as ImageIcon,
+  LayoutTemplate,
+  Link2,
+  Palette,
+  Shapes,
+  Type,
+  Upload,
+} from 'lucide-react';
+import { EDITORIAL_ASSETS } from '../../data/assets';
+import { SHIBUI_TEMPLATES } from '../../data/templates';
+import type {
+  CanvasElement,
+  CarouselProject,
+  FormatId,
+  TemplateDefinition,
+  ToolTab,
+} from '../../types/shibui';
+import { CAROUSEL_FORMATS, EDITORIAL_SWATCHES } from '../../types/shibui';
+import { uploadImage } from '../../utils/api';
+import { createId } from '../../utils/id';
+import { SafeImage } from '../common/SafeImage';
+import { SlideMiniPreview } from '../landing/SlideMiniPreview';
+
+interface StudioLeftPanelProps {
+  activeTab: ToolTab;
+  onTabChange: (tab: ToolTab) => void;
+  project: CarouselProject;
+  activeSlideIndex: number;
+  isAuthenticated?: boolean;
+  onNotify?: (message: string, isError?: boolean) => void;
+  onAddElement: (element: CanvasElement) => void;
+  onLoadTemplate: (template: TemplateDefinition) => void;
+  onChangeFormat: (format: FormatId) => void;
+  onUpdateSlideBg: (color: string, texture?: boolean) => void;
+  onApplyBgAll: (color: string, texture?: boolean) => void;
+}
+
+const TABS: { id: ToolTab; label: string; icon: typeof LayoutTemplate }[] = [
+  { id: 'templates', label: 'Plantillas', icon: LayoutTemplate },
+  { id: 'text', label: 'Texto', icon: Type },
+  { id: 'photos', label: 'Fotos', icon: ImageIcon },
+  { id: 'elements', label: 'Elementos', icon: Shapes },
+  { id: 'background', label: 'Fondo', icon: Palette },
+];
+
+async function compressImageToDataUrl(file: File): Promise<string> {
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onerror = () => reject(new Error('No se pudo leer el archivo.'));
+    reader.onload = () => {
+      const img = new Image();
+      img.onerror = () => resolve(reader.result as string);
+      img.onload = () => {
+        const maxDim = 1400;
+        let { width, height } = img;
+        if (width > maxDim || height > maxDim) {
+          const ratio = Math.min(maxDim / width, maxDim / height);
+          width = Math.round(width * ratio);
+          height = Math.round(height * ratio);
+        }
+        const canvas = document.createElement('canvas');
+        canvas.width = width;
+        canvas.height = height;
+        const ctx = canvas.getContext('2d');
+        if (!ctx) {
+          resolve(reader.result as string);
+          return;
+        }
+        ctx.drawImage(img, 0, 0, width, height);
+        resolve(canvas.toDataURL('image/jpeg', 0.85));
+      };
+      img.src = reader.result as string;
+    };
+    reader.readAsDataURL(file);
+  });
+}
+
+export function StudioLeftPanel({
+  activeTab,
+  onTabChange,
+  project,
+  activeSlideIndex,
+  isAuthenticated = false,
+  onNotify,
+  onAddElement,
+  onLoadTemplate,
+  onChangeFormat,
+  onUpdateSlideBg,
+  onApplyBgAll,
+}: StudioLeftPanelProps) {
+  const [urlInput, setUrlInput] = useState('');
+  const [uploadError, setUploadError] = useState<string | null>(null);
+  const [uploadingPhoto, setUploadingPhoto] = useState(false);
+  const fileInputRef = useRef<HTMLInputElement>(null);
+
+  const activeSlide = project.slides[activeSlideIndex];
+  const format = CAROUSEL_FORMATS[project.format];
+  const slideId = activeSlide?.id || '';
+  const nextZ = useMemo(() => {
+    if (!activeSlide || activeSlide.elements.length === 0) return 1;
+    return Math.max(...activeSlide.elements.map((e) => e.zIndex)) + 1;
+  }, [activeSlide]);
+
+  const templatePreviews = useMemo(() => {
+    const map: Record<string, CarouselProject> = {};
+    for (const tpl of SHIBUI_TEMPLATES) {
+      map[tpl.id] = tpl.createProject();
+    }
+    return map;
+  }, []);
+
+  const isDarkBg =
+    activeSlide?.backgroundColor === '#141413' ||
+    activeSlide?.backgroundColor === '#232220' ||
+    activeSlide?.backgroundColor === '#35403B';
+  const defaultInk = isDarkBg ? '#FAF9F6' : '#141413';
+  const defaultMuted = isDarkBg ? '#C7C3BA' : '#6E6D6A';
+
+  const handleFileUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    setUploadError(null);
+    if (!file.type.startsWith('image/')) {
+      setUploadError('Selecciona un archivo de imagen válido (JPG, PNG, WebP).');
+      return;
+    }
+    setUploadingPhoto(true);
+    try {
+      let src = '';
+      if (isAuthenticated) {
+        try {
+          const uploaded = await uploadImage(file);
+          src = uploaded.url;
+          onNotify?.('Imagen subida a Cloudinary.');
+        } catch {
+          src = await compressImageToDataUrl(file);
+          onNotify?.('Backend no disponible; imagen cargada localmente.');
+        }
+      } else {
+        src = await compressImageToDataUrl(file);
+      }
+
+      onAddElement({
+        id: createId('el'),
+        slideId,
+        type: 'image',
+        src,
+        alt: file.name.replace(/\.[^.]+$/, ''),
+        objectFit: 'cover',
+        borderRadius: 0,
+        x: 120,
+        y: Math.round((format.height - 640) / 2),
+        width: 840,
+        height: 640,
+        rotation: 0,
+        opacity: 1,
+        zIndex: nextZ,
+      });
+    } catch {
+      setUploadError('Error al procesar la imagen.');
+    } finally {
+      setUploadingPhoto(false);
+      if (fileInputRef.current) fileInputRef.current.value = '';
+    }
+  };
+
+  const handleAddUrlImage = (e: React.FormEvent) => {
+    e.preventDefault();
+    const cleaned = urlInput.trim();
+    if (!cleaned) return;
+    setUploadError(null);
+    if (!/^https?:\/\//i.test(cleaned) && !cleaned.startsWith('/')) {
+      setUploadError('Introduce una URL válida que empiece con https://');
+      return;
+    }
+    onAddElement({
+      id: createId('el'),
+      slideId,
+      type: 'image',
+      src: cleaned,
+      alt: 'Fotografía externa',
+      objectFit: 'cover',
+      borderRadius: 0,
+      x: 120,
+      y: Math.round((format.height - 640) / 2),
+      width: 840,
+      height: 640,
+      rotation: 0,
+      opacity: 1,
+      zIndex: nextZ,
+    });
+    setUrlInput('');
+  };
+
+  return (
+    <aside className="flex shrink-0 border-r border-[#E5E2DC] bg-[#FFFFFF] z-20">
+      {/* Vertical icon rail */}
+      <nav
+        aria-label="Herramientas del estudio"
+        className="w-[68px] border-r border-[#E5E2DC] bg-[#FAF9F6] flex flex-col items-center py-3 gap-1 shrink-0"
+      >
+        {TABS.map(({ id, label, icon: Icon }) => {
+          const active = activeTab === id;
+          return (
+            <button
+              key={id}
+              type="button"
+              onClick={() => onTabChange(id)}
+              className={`w-[56px] py-2.5 flex flex-col items-center justify-center gap-1 transition-colors cursor-pointer ${
+                active
+                  ? 'bg-[#FFFFFF] text-[#141413] border border-[#E5E2DC]'
+                  : 'text-[#6E6D6A] hover:text-[#141413] hover:bg-[#F1EEE8] border border-transparent'
+              }`}
+            >
+              <Icon className="w-[18px] h-[18px]" strokeWidth={active ? 1.85 : 1.5} />
+              <span className="text-[10px] font-medium leading-none">{label}</span>
+            </button>
+          );
+        })}
+      </nav>
+
+      {/* Drawer content */}
+      <div className="w-[264px] xl:w-[280px] overflow-y-auto shibui-scroll p-4 flex flex-col gap-5">
+        {activeTab === 'templates' && (
+          <>
+            <div>
+              <h2 className="text-xs font-semibold text-[#141413] mb-3">Formato del lienzo</h2>
+              <div className="grid grid-cols-2 gap-1.5">
+                {(['4:5', '9:16'] as FormatId[]).map((fid) => {
+                  const f = CAROUSEL_FORMATS[fid];
+                  const active = project.format === fid;
+                  return (
+                    <button
+                      key={fid}
+                      type="button"
+                      onClick={() => onChangeFormat(fid)}
+                      className={`px-2.5 py-2.5 text-left border transition-colors cursor-pointer ${
+                        active
+                          ? 'bg-[#141413] text-[#FAF9F6] border-[#141413]'
+                          : 'bg-[#FAF9F6] text-[#141413] border-[#E5E2DC] hover:border-[#141413]'
+                      }`}
+                    >
+                      <div className="text-xs font-medium tabular-nums">{fid}</div>
+                      <div
+                        className={`text-[10px] tabular-nums mt-0.5 ${
+                          active ? 'text-[#C7C3BA]' : 'text-[#6E6D6A]'
+                        }`}
+                      >
+                        {f.width}×{f.height}
+                      </div>
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+
+            <div className="border-t border-[#E5E2DC] pt-4">
+              <h2 className="text-xs font-semibold text-[#141413] mb-3">Plantillas editoriales</h2>
+              <div className="space-y-3">
+                {SHIBUI_TEMPLATES.map((tpl) => {
+                  const preview = templatePreviews[tpl.id];
+                  const isCurrent = project.templateId === tpl.id;
+                  return (
+                    <button
+                      key={tpl.id}
+                      type="button"
+                      onClick={() => onLoadTemplate(tpl)}
+                      className={`w-full text-left border transition-colors overflow-hidden cursor-pointer ${
+                        isCurrent
+                          ? 'border-[#141413] bg-[#FAF9F6]'
+                          : 'border-[#E5E2DC] bg-[#FFFFFF] hover:border-[#141413]'
+                      }`}
+                    >
+                      <div className="bg-[#ECE8E0]/60 py-3 px-3 flex items-center justify-center gap-1.5 border-b border-[#E5E2DC]">
+                        <SlideMiniPreview
+                          project={preview}
+                          slideIndex={0}
+                          width={tpl.format === '9:16' ? 66 : 92}
+                        />
+                        <SlideMiniPreview
+                          project={preview}
+                          slideIndex={1}
+                          width={tpl.format === '9:16' ? 66 : 92}
+                        />
+                      </div>
+                      <div className="p-3">
+                        <div className="flex items-center justify-between gap-2">
+                          <span className="font-editorial text-sm font-medium text-[#141413]">
+                            {tpl.name}
+                          </span>
+                          <span className="text-[10px] text-[#6E6D6A] tabular-nums shrink-0">
+                            {tpl.format} · {tpl.slideCount}p
+                          </span>
+                        </div>
+                        <p className="text-[11px] text-[#6E6D6A] mt-1 leading-snug">
+                          {tpl.category}
+                        </p>
+                      </div>
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+          </>
+        )}
+
+        {activeTab === 'text' && (
+          <div className="space-y-2.5">
+            <h2 className="text-xs font-semibold text-[#141413] mb-1">Tipografía editorial</h2>
+            <p className="text-[11px] text-[#6E6D6A] mb-3 leading-snug">
+              Añade un bloque y haz doble clic en el lienzo para editarlo en línea.
+            </p>
+
+            <button
+              type="button"
+              onClick={() =>
+                onAddElement({
+                  id: createId('el'),
+                  slideId,
+                  type: 'text',
+                  content: 'Titular con\npresencia.',
+                  fontFamily: 'Playfair Display',
+                  fontSize: 96,
+                  fontWeight: 500,
+                  fontStyle: 'normal',
+                  color: defaultInk,
+                  textAlign: 'left',
+                  lineHeight: 1.02,
+                  letterSpacing: -2,
+                  x: 84,
+                  y: 260,
+                  width: 860,
+                  height: 220,
+                  rotation: 0,
+                  opacity: 1,
+                  zIndex: nextZ,
+                })
+              }
+              className="w-full text-left p-4 border border-[#E5E2DC] bg-[#FAF9F6] hover:border-[#141413] transition-colors cursor-pointer"
+            >
+              <div className="font-editorial text-2xl font-medium text-[#141413] leading-none">
+                Titular editorial
+              </div>
+              <div className="text-[11px] text-[#6E6D6A] mt-1.5">Playfair Display · 96 px</div>
+            </button>
+
+            <button
+              type="button"
+              onClick={() =>
+                onAddElement({
+                  id: createId('el'),
+                  slideId,
+                  type: 'text',
+                  content: 'Subtítulo en cursiva poética',
+                  fontFamily: 'Instrument Serif',
+                  fontSize: 64,
+                  fontWeight: 400,
+                  fontStyle: 'italic',
+                  color: defaultInk,
+                  textAlign: 'left',
+                  lineHeight: 1.08,
+                  letterSpacing: -0.5,
+                  x: 84,
+                  y: 360,
+                  width: 840,
+                  height: 150,
+                  rotation: 0,
+                  opacity: 1,
+                  zIndex: nextZ,
+                })
+              }
+              className="w-full text-left p-4 border border-[#E5E2DC] bg-[#FAF9F6] hover:border-[#141413] transition-colors cursor-pointer"
+            >
+              <div
+                className="text-xl italic text-[#141413] leading-tight"
+                style={{ fontFamily: '"Instrument Serif", Georgia, serif' }}
+              >
+                Subtítulo expresivo
+              </div>
+              <div className="text-[11px] text-[#6E6D6A] mt-1.5">Instrument Serif · 64 px</div>
+            </button>
+
+            <button
+              type="button"
+              onClick={() =>
+                onAddElement({
+                  id: createId('el'),
+                  slideId,
+                  type: 'text',
+                  content: 'Escribe aquí una idea clara y directa que acompañe la composición visual sin saturar la diapositiva.',
+                  fontFamily: 'Plus Jakarta Sans',
+                  fontSize: 32,
+                  fontWeight: 400,
+                  fontStyle: 'normal',
+                  color: defaultMuted,
+                  textAlign: 'left',
+                  lineHeight: 1.52,
+                  letterSpacing: -0.2,
+                  x: 84,
+                  y: 520,
+                  width: 820,
+                  height: 180,
+                  rotation: 0,
+                  opacity: 1,
+                  zIndex: nextZ,
+                })
+              }
+              className="w-full text-left p-4 border border-[#E5E2DC] bg-[#FAF9F6] hover:border-[#141413] transition-colors cursor-pointer"
+            >
+              <div className="text-sm text-[#141413] font-normal">Cuerpo de lectura</div>
+              <div className="text-[11px] text-[#6E6D6A] mt-1">Plus Jakarta Sans · 32 px</div>
+            </button>
+
+            <button
+              type="button"
+              onClick={() =>
+                onAddElement({
+                  id: createId('el'),
+                  slideId,
+                  type: 'text',
+                  content: '«La simplicidad es la máxima sofisticación editorial.»',
+                  fontFamily: 'Cormorant Garamond',
+                  fontSize: 56,
+                  fontWeight: 500,
+                  fontStyle: 'italic',
+                  color: defaultInk,
+                  textAlign: 'center',
+                  lineHeight: 1.15,
+                  letterSpacing: -0.4,
+                  x: 110,
+                  y: 480,
+                  width: 860,
+                  height: 200,
+                  rotation: 0,
+                  opacity: 1,
+                  zIndex: nextZ,
+                })
+              }
+              className="w-full text-left p-4 border border-[#E5E2DC] bg-[#FAF9F6] hover:border-[#141413] transition-colors cursor-pointer"
+            >
+              <div
+                className="text-lg italic text-[#141413] leading-snug"
+                style={{ fontFamily: '"Cormorant Garamond", Georgia, serif' }}
+              >
+                «Cita editorial»
+              </div>
+              <div className="text-[11px] text-[#6E6D6A] mt-1">Cormorant Garamond · 56 px</div>
+            </button>
+
+            <button
+              type="button"
+              onClick={() =>
+                onAddElement({
+                  id: createId('el'),
+                  slideId,
+                  type: 'text',
+                  content: 'Capítulo 01 · Nota de archivo',
+                  fontFamily: 'IBM Plex Mono',
+                  fontSize: 22,
+                  fontWeight: 400,
+                  fontStyle: 'normal',
+                  color: defaultMuted,
+                  textAlign: 'left',
+                  lineHeight: 1.4,
+                  letterSpacing: 1.2,
+                  textTransform: 'uppercase',
+                  x: 84,
+                  y: 120,
+                  width: 640,
+                  height: 44,
+                  rotation: 0,
+                  opacity: 1,
+                  zIndex: nextZ,
+                })
+              }
+              className="w-full text-left p-3.5 border border-[#E5E2DC] bg-[#FAF9F6] hover:border-[#141413] transition-colors cursor-pointer"
+            >
+              <div className="font-mono text-[11px] tracking-[0.08em] text-[#141413]">
+                NOTA / PIE DE PÁGINA
+              </div>
+              <div className="text-[11px] text-[#6E6D6A] mt-1">IBM Plex Mono · 22 px</div>
+            </button>
+          </div>
+        )}
+
+        {activeTab === 'photos' && (
+          <div className="space-y-5">
+            <div>
+              <h2 className="text-xs font-semibold text-[#141413] mb-3">Subir imagen propia</h2>
+              <input
+                ref={fileInputRef}
+                type="file"
+                accept="image/*"
+                onChange={handleFileUpload}
+                className="hidden"
+              />
+              <button
+                type="button"
+                disabled={uploadingPhoto}
+                onClick={() => fileInputRef.current?.click()}
+                className="w-full flex items-center justify-center gap-2 py-3 px-4 border border-dashed border-[#C7C2B8] bg-[#FAF9F6] hover:border-[#141413] disabled:opacity-60 text-xs font-medium text-[#141413] transition-colors cursor-pointer"
+              >
+                <Upload className="w-4 h-4" strokeWidth={1.6} />
+                <span>
+                  {uploadingPhoto
+                    ? 'Subiendo imagen...'
+                    : isAuthenticated
+                    ? 'Subir a la nube'
+                    : 'Desde el dispositivo'}
+                </span>
+              </button>
+
+              <form onSubmit={handleAddUrlImage} className="mt-3 space-y-2">
+                <div className="relative">
+                  <Link2
+                    className="w-3.5 h-3.5 text-[#6E6D6A] absolute left-3 top-1/2 -translate-y-1/2"
+                    strokeWidth={1.6}
+                  />
+                  <input
+                    type="text"
+                    value={urlInput}
+                    onChange={(e) => setUrlInput(e.target.value)}
+                    placeholder="Pegar URL de imagen..."
+                    className="w-full pl-8 pr-3 py-2 text-xs border border-[#E5E2DC] bg-[#FFFFFF] text-[#141413] placeholder:text-[#9A9790] focus:outline-none focus:border-[#141413]"
+                  />
+                </div>
+                <button
+                  type="submit"
+                  className="w-full py-2 text-xs font-medium bg-[#141413] text-[#FAF9F6] hover:bg-[#2A2927] transition-colors cursor-pointer"
+                >
+                  Insertar desde URL
+                </button>
+              </form>
+
+              {uploadError && (
+                <p className="text-[11px] text-[#C84B31] mt-2 leading-snug">{uploadError}</p>
+              )}
+            </div>
+
+            <div className="border-t border-[#E5E2DC] pt-4">
+              <h2 className="text-xs font-semibold text-[#141413] mb-3">Archivo fotográfico</h2>
+              <div className="grid grid-cols-2 gap-2">
+                {EDITORIAL_ASSETS.map((asset) => (
+                  <div key={asset.id} className="flex flex-col">
+                    <button
+                      type="button"
+                      onClick={() =>
+                        onAddElement({
+                          id: createId('el'),
+                          slideId,
+                          type: 'image',
+                          src: asset.src,
+                          alt: asset.title,
+                          objectFit: 'cover',
+                          borderRadius: 0,
+                          x: asset.isPanoramic ? 84 : 140,
+                          y: asset.isPanoramic ? 380 : 260,
+                          width: asset.isPanoramic ? 1960 : 800,
+                          height: asset.isPanoramic ? 680 : 620,
+                          rotation: 0,
+                          opacity: 1,
+                          zIndex: nextZ,
+                        })
+                      }
+                      className="group relative aspect-[3/4] overflow-hidden border border-[#E5E2DC] hover:border-[#141413] transition-colors cursor-pointer bg-[#ECE8E0]"
+                      title={`Añadir ${asset.title}${asset.isPanoramic ? ' (panorámica 2 diapositivas)' : ''}`}
+                    >
+                      <SafeImage
+                        src={asset.src}
+                        alt={asset.title}
+                        className="w-full h-full object-cover transition-transform duration-300 group-hover:scale-105"
+                      />
+                      {asset.isPanoramic && (
+                        <span className="absolute bottom-1.5 left-1.5 bg-[#141413]/85 text-[#FAF9F6] text-[9px] px-1.5 py-0.5 tracking-wide">
+                          Panorámica
+                        </span>
+                      )}
+                    </button>
+                    <span className="text-[11px] text-[#6E6D6A] mt-1 truncate">{asset.title}</span>
+                  </div>
+                ))}
+              </div>
+            </div>
+          </div>
+        )}
+
+        {activeTab === 'elements' && (
+          <div className="space-y-6">
+            <div>
+              <h2 className="text-xs font-semibold text-[#141413] mb-3">Formas geométricas</h2>
+              <div className="grid grid-cols-2 gap-2">
+                <button
+                  type="button"
+                  onClick={() =>
+                    onAddElement({
+                      id: createId('el'),
+                      slideId,
+                      type: 'shape',
+                      shape: 'rect',
+                      fill: isDarkBg ? '#FAF9F6' : '#141413',
+                      stroke: 'transparent',
+                      strokeWidth: 0,
+                      borderRadius: 0,
+                      x: 340,
+                      y: 520,
+                      width: 400,
+                      height: 240,
+                      rotation: 0,
+                      opacity: 1,
+                      zIndex: nextZ,
+                    })
+                  }
+                  className="p-3 border border-[#E5E2DC] bg-[#FAF9F6] hover:border-[#141413] flex flex-col items-center gap-2 transition-colors cursor-pointer"
+                >
+                  <div className="w-12 h-8 bg-[#141413]" />
+                  <span className="text-[11px] text-[#141413]">Rectángulo</span>
+                </button>
+
+                <button
+                  type="button"
+                  onClick={() =>
+                    onAddElement({
+                      id: createId('el'),
+                      slideId,
+                      type: 'shape',
+                      shape: 'frame',
+                      fill: 'transparent',
+                      stroke: defaultInk,
+                      strokeWidth: 2,
+                      borderRadius: 0,
+                      x: 100,
+                      y: 120,
+                      width: 880,
+                      height: format.height - 240,
+                      rotation: 0,
+                      opacity: 1,
+                      zIndex: nextZ,
+                    })
+                  }
+                  className="p-3 border border-[#E5E2DC] bg-[#FAF9F6] hover:border-[#141413] flex flex-col items-center gap-2 transition-colors cursor-pointer"
+                >
+                  <div className="w-12 h-8 border-2 border-[#141413]" />
+                  <span className="text-[11px] text-[#141413]">Marco</span>
+                </button>
+
+                <button
+                  type="button"
+                  onClick={() =>
+                    onAddElement({
+                      id: createId('el'),
+                      slideId,
+                      type: 'shape',
+                      shape: 'circle',
+                      fill: '#C84B31',
+                      stroke: 'transparent',
+                      strokeWidth: 0,
+                      borderRadius: 999,
+                      x: 420,
+                      y: 520,
+                      width: 240,
+                      height: 240,
+                      rotation: 0,
+                      opacity: 1,
+                      zIndex: nextZ,
+                    })
+                  }
+                  className="p-3 border border-[#E5E2DC] bg-[#FAF9F6] hover:border-[#141413] flex flex-col items-center gap-2 transition-colors cursor-pointer"
+                >
+                  <div className="w-8 h-8 rounded-full bg-[#C84B31]" />
+                  <span className="text-[11px] text-[#141413]">Círculo</span>
+                </button>
+
+                <button
+                  type="button"
+                  onClick={() =>
+                    onAddElement({
+                      id: createId('el'),
+                      slideId,
+                      type: 'shape',
+                      shape: 'line-h',
+                      fill: defaultInk,
+                      stroke: defaultInk,
+                      strokeWidth: 2,
+                      borderRadius: 0,
+                      x: 84,
+                      y: Math.round(format.height / 2),
+                      width: 912,
+                      height: 2,
+                      rotation: 0,
+                      opacity: 1,
+                      zIndex: nextZ,
+                    })
+                  }
+                  className="p-3 border border-[#E5E2DC] bg-[#FAF9F6] hover:border-[#141413] flex flex-col items-center gap-2 transition-colors cursor-pointer"
+                >
+                  <div className="w-12 h-8 flex items-center">
+                    <div className="w-full h-[2px] bg-[#141413]" />
+                  </div>
+                  <span className="text-[11px] text-[#141413]">Línea H</span>
+                </button>
+
+                <button
+                  type="button"
+                  onClick={() =>
+                    onAddElement({
+                      id: createId('el'),
+                      slideId,
+                      type: 'shape',
+                      shape: 'line-v',
+                      fill: defaultInk,
+                      stroke: defaultInk,
+                      strokeWidth: 2,
+                      borderRadius: 0,
+                      x: 540,
+                      y: 260,
+                      width: 2,
+                      height: 600,
+                      rotation: 0,
+                      opacity: 1,
+                      zIndex: nextZ,
+                    })
+                  }
+                  className="p-3 border border-[#E5E2DC] bg-[#FAF9F6] hover:border-[#141413] flex flex-col items-center gap-2 transition-colors cursor-pointer"
+                >
+                  <div className="w-12 h-8 flex justify-center">
+                    <div className="h-full w-[2px] bg-[#141413]" />
+                  </div>
+                  <span className="text-[11px] text-[#141413]">Línea V</span>
+                </button>
+
+                <button
+                  type="button"
+                  onClick={() =>
+                    onAddElement({
+                      id: createId('el'),
+                      slideId,
+                      type: 'shape',
+                      shape: 'rect',
+                      fill: '#C84B31',
+                      stroke: 'transparent',
+                      strokeWidth: 0,
+                      borderRadius: 0,
+                      x: 84,
+                      y: 420,
+                      width: 96,
+                      height: 8,
+                      rotation: 0,
+                      opacity: 1,
+                      zIndex: nextZ,
+                    })
+                  }
+                  className="p-3 border border-[#E5E2DC] bg-[#FAF9F6] hover:border-[#141413] flex flex-col items-center gap-2 transition-colors cursor-pointer"
+                >
+                  <div className="w-12 h-8 flex items-center justify-center">
+                    <div className="w-8 h-1.5 bg-[#C84B31]" />
+                  </div>
+                  <span className="text-[11px] text-[#141413]">Acento</span>
+                </button>
+              </div>
+            </div>
+
+            <div className="border-t border-[#E5E2DC] pt-4">
+              <h2 className="text-xs font-semibold text-[#141413] mb-3">
+                Stickers y etiquetas editoriales
+              </h2>
+              <div className="space-y-2">
+                <button
+                  type="button"
+                  onClick={() =>
+                    onAddElement({
+                      id: createId('el'),
+                      slideId,
+                      type: 'sticker',
+                      variant: 'page-num',
+                      label: `${String(activeSlideIndex + 1).padStart(2, '0')} / ${String(
+                        project.slides.length
+                      ).padStart(2, '0')}`,
+                      color: defaultMuted,
+                      backgroundColor: 'transparent',
+                      fontSize: 24,
+                      fontFamily: 'IBM Plex Mono',
+                      x: 84,
+                      y: format.height - 108,
+                      width: 180,
+                      height: 44,
+                      rotation: 0,
+                      opacity: 1,
+                      zIndex: nextZ,
+                    })
+                  }
+                  className="w-full px-3.5 py-2.5 border border-[#E5E2DC] bg-[#FAF9F6] hover:border-[#141413] flex items-center justify-between transition-colors cursor-pointer"
+                >
+                  <span className="font-mono text-xs tabular-nums text-[#141413]">01 / 05</span>
+                  <span className="text-[11px] text-[#6E6D6A]">Paginación</span>
+                </button>
+
+                <button
+                  type="button"
+                  onClick={() =>
+                    onAddElement({
+                      id: createId('el'),
+                      slideId,
+                      type: 'sticker',
+                      variant: 'swipe-arrow',
+                      label: 'Deslizar',
+                      color: defaultInk,
+                      backgroundColor: 'transparent',
+                      fontSize: 24,
+                      fontFamily: 'Plus Jakarta Sans',
+                      x: 780,
+                      y: format.height - 112,
+                      width: 216,
+                      height: 48,
+                      rotation: 0,
+                      opacity: 1,
+                      zIndex: nextZ,
+                    })
+                  }
+                  className="w-full px-3.5 py-2.5 border border-[#E5E2DC] bg-[#FAF9F6] hover:border-[#141413] flex items-center justify-between transition-colors cursor-pointer"
+                >
+                  <span className="text-xs font-medium text-[#141413]">Deslizar →</span>
+                  <span className="text-[11px] text-[#6E6D6A]">Flecha</span>
+                </button>
+
+                <button
+                  type="button"
+                  onClick={() =>
+                    onAddElement({
+                      id: createId('el'),
+                      slideId,
+                      type: 'sticker',
+                      variant: 'badge',
+                      label: 'Guardar serie',
+                      color: '#FAF9F6',
+                      backgroundColor: '#141413',
+                      fontSize: 24,
+                      fontFamily: 'Plus Jakarta Sans',
+                      x: 84,
+                      y: 920,
+                      width: 280,
+                      height: 66,
+                      rotation: 0,
+                      opacity: 1,
+                      zIndex: nextZ,
+                    })
+                  }
+                  className="w-full px-3.5 py-2.5 border border-[#E5E2DC] bg-[#FAF9F6] hover:border-[#141413] flex items-center justify-between transition-colors cursor-pointer"
+                >
+                  <span className="text-[11px] font-medium bg-[#141413] text-[#FAF9F6] px-2.5 py-1">
+                    Guardar serie
+                  </span>
+                  <span className="text-[11px] text-[#6E6D6A]">Badge</span>
+                </button>
+
+                <button
+                  type="button"
+                  onClick={() =>
+                    onAddElement({
+                      id: createId('el'),
+                      slideId,
+                      type: 'sticker',
+                      variant: 'stamp',
+                      label: 'SHIBUI',
+                      sublabel: '2026',
+                      color: defaultInk,
+                      backgroundColor: 'transparent',
+                      borderColor: defaultInk,
+                      fontSize: 20,
+                      fontFamily: 'IBM Plex Mono',
+                      x: 84,
+                      y: 96,
+                      width: 200,
+                      height: 58,
+                      rotation: 0,
+                      opacity: 1,
+                      zIndex: nextZ,
+                    })
+                  }
+                  className="w-full px-3.5 py-2.5 border border-[#E5E2DC] bg-[#FAF9F6] hover:border-[#141413] flex items-center justify-between transition-colors cursor-pointer"
+                >
+                  <span className="font-mono text-[10px] tracking-[0.14em] border border-[#141413] px-2 py-0.5 text-[#141413]">
+                    SHIBUI · 2026
+                  </span>
+                  <span className="text-[11px] text-[#6E6D6A]">Sello</span>
+                </button>
+
+                <button
+                  type="button"
+                  onClick={() =>
+                    onAddElement({
+                      id: createId('el'),
+                      slideId,
+                      type: 'sticker',
+                      variant: 'index-rule',
+                      label: 'Nota editorial',
+                      sublabel: 'VOL. 01',
+                      color: defaultMuted,
+                      backgroundColor: 'transparent',
+                      fontSize: 22,
+                      fontFamily: 'Plus Jakarta Sans',
+                      x: 84,
+                      y: 78,
+                      width: 912,
+                      height: 44,
+                      rotation: 0,
+                      opacity: 1,
+                      zIndex: nextZ,
+                    })
+                  }
+                  className="w-full px-3.5 py-2.5 border border-[#E5E2DC] bg-[#FAF9F6] hover:border-[#141413] flex items-center justify-between transition-colors cursor-pointer"
+                >
+                  <span className="text-xs text-[#141413]">Cabecera doble</span>
+                  <span className="text-[11px] text-[#6E6D6A]">Encabezado</span>
+                </button>
+              </div>
+            </div>
+          </div>
+        )}
+
+        {activeTab === 'background' && activeSlide && (
+          <div className="space-y-5">
+            <div>
+              <h2 className="text-xs font-semibold text-[#141413] mb-3">
+                Color de diapositiva {String(activeSlideIndex + 1).padStart(2, '0')}
+              </h2>
+              <div className="grid grid-cols-4 gap-2 mb-4">
+                {EDITORIAL_SWATCHES.map((swatch) => {
+                  const active =
+                    activeSlide.backgroundColor.toLowerCase() === swatch.toLowerCase();
+                  return (
+                    <button
+                      key={swatch}
+                      type="button"
+                      onClick={() => onUpdateSlideBg(swatch, activeSlide.paperTexture)}
+                      title={swatch}
+                      className={`h-10 border transition-transform cursor-pointer ${
+                        active
+                          ? 'border-[#C84B31] ring-1 ring-[#C84B31] scale-[1.03]'
+                          : 'border-[#D4D0C8] hover:border-[#141413]'
+                      }`}
+                      style={{ backgroundColor: swatch }}
+                    />
+                  );
+                })}
+              </div>
+
+              <label className="block">
+                <span className="text-[11px] text-[#6E6D6A] block mb-1.5">
+                  Color personalizado (HEX)
+                </span>
+                <div className="flex items-center gap-2">
+                  <input
+                    type="color"
+                    value={activeSlide.backgroundColor}
+                    onChange={(e) =>
+                      onUpdateSlideBg(e.target.value, activeSlide.paperTexture)
+                    }
+                    className="w-10 h-9 border border-[#E5E2DC] bg-transparent cursor-pointer"
+                  />
+                  <input
+                    type="text"
+                    value={activeSlide.backgroundColor.toUpperCase()}
+                    onChange={(e) => {
+                      const val = e.target.value;
+                      if (/^#[0-9A-Fa-f]{0,6}$/.test(val)) {
+                        onUpdateSlideBg(val, activeSlide.paperTexture);
+                      }
+                    }}
+                    className="flex-1 font-mono text-xs px-2.5 py-2 border border-[#E5E2DC] bg-[#FAF9F6] text-[#141413] focus:outline-none focus:border-[#141413]"
+                  />
+                </div>
+              </label>
+            </div>
+
+            <div className="border-t border-[#E5E2DC] pt-4">
+              <label className="flex items-center justify-between gap-3 cursor-pointer">
+                <div>
+                  <div className="text-xs font-medium text-[#141413]">Textura de papel</div>
+                  <div className="text-[11px] text-[#6E6D6A] mt-0.5">
+                    Grano sutil de revista impresa
+                  </div>
+                </div>
+                <input
+                  type="checkbox"
+                  checked={Boolean(activeSlide.paperTexture)}
+                  onChange={(e) =>
+                    onUpdateSlideBg(activeSlide.backgroundColor, e.target.checked)
+                  }
+                  className="w-4 h-4 accent-[#141413] cursor-pointer"
+                />
+              </label>
+            </div>
+
+            <div className="border-t border-[#E5E2DC] pt-4">
+              <button
+                type="button"
+                onClick={() =>
+                  onApplyBgAll(activeSlide.backgroundColor, activeSlide.paperTexture)
+                }
+                className="w-full py-2.5 border border-[#141413] text-xs font-medium text-[#141413] hover:bg-[#141413] hover:text-[#FAF9F6] transition-colors cursor-pointer"
+              >
+                Aplicar fondo a todas las diapositivas
+              </button>
+            </div>
+          </div>
+        )}
+      </div>
+    </aside>
+  );
+}

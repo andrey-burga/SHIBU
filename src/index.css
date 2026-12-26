@@ -1,0 +1,85 @@
+@import "tailwindcss";
+
+@theme {
+  --font-sans: "Plus Jakarta Sans", -apple-system, BlinkMacSystemFont, sans-serif;
+  --font-serif: "Playfair Display", Georgia, serif;
+  --font-instrument: "Instrument Serif", Georgia, serif;
+  --font-cormorant: "Cormorant Garamond", Georgia, serif;
+  --font-mono: "IBM Plex Mono", ui-monospace, monospace;
+
+  --color-shibui-bg: #F6F4F0;
+  --color-shibui-paper: #FAF9F6;
+  --color-shibui-surface: #FFFFFF;
+  --color-shibui-ink: #141413;
+  --color-shibui-muted: #6E6D6A;
+  --color-shibui-border: #E5E2DC;
+  --color-shibui-border-strong: #D4D0C8;
+  --color-shibui-accent: #C84B31;
+}
+
+@layer base {
+  html {
+    font-family: var(--font-sans);
+    background-color: #F6F4F0;
+    color: #141413;
+    scroll-behavior: smooth;
+  }
+
+  body {
+    overflow-x: hidden;
+  }
+
+  button,
+  a,
+  input,
+  textarea,
+  select {
+    outline-color: #141413;
+  }
+}
+
+.font-editorial {
+  font-family: var(--font-serif);
+}
+
+.shibui-paper-grain {
+  background-image: radial-gradient(rgba(20, 20, 19, 0.045) 0.75px, transparent 0.75px);
+  background-size: 6px 6px;
+}
+
+.shibui-canvas-grid {
+  background-image:
+    linear-gradient(to right, rgba(20, 20, 19, 0.04) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(20, 20, 19, 0.04) 1px, transparent 1px);
+  background-size: 40px 40px;
+}
+
+/* Subtle studio scrollbars */
+.shibui-scroll::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+.shibui-scroll::-webkit-scrollbar-track {
+  background: transparent;
+}
+.shibui-scroll::-webkit-scrollbar-thumb {
+  background: #D4D0C8;
+  border-radius: 3px;
+}
+.shibui-scroll::-webkit-scrollbar-thumb:hover {
+  background: #B8B3A9;
+}
+
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+  }
+}

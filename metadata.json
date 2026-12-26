@@ -1,0 +1,6 @@
+{
+  "name": "SHIBUI",
+  "description": "Visual Storytelling Studio minimalista y editorial para componer carruseles panorámicos de alto impacto visual y exportarlos en alta resolución.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
