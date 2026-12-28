@@ -62,12 +62,12 @@ const WORKFLOW_STEPS = [
 ];
 
 const FEATURED_TEMPLATE_IDS = [
-  'photo-dump-semana',
-  'diario-de-viaje',
-  'post-entreno-gym-dump',
-  'moodboard-estilo-de-vida',
-  'caso-exito-testimonio',
-  'guia-ciudad-24h',
+  'diario-de-recortes',
+  'recuerdos-polaroid',
+  'capas-en-sombra',
+  'photo-dump-organico',
+  'tablero-continuo',
+  'lookbook-neutro',
 ];
 
 export function LandingPage({
@@ -103,7 +103,9 @@ export function LandingPage({
     return SHIBUI_TEMPLATES.filter((t) => t.category === selectedCategory).slice(0, 6);
   }, [selectedCategory]);
 
-  const heroProject = previewProjects['galeria-continua'];
+  const heroTemplate =
+    SHIBUI_TEMPLATES.find((t) => t.id === 'tablero-continuo') || SHIBUI_TEMPLATES[0];
+  const heroProject = previewProjects[heroTemplate.id];
 
   return (
     <div id="top" className="min-h-screen bg-[#F6F4F0] text-[#141413] flex flex-col">
@@ -192,9 +194,9 @@ export function LandingPage({
                 {/* Live continuous pair of slides with delicate seam */}
                 <button
                   type="button"
-                  onClick={() => onSelectTemplate(SHIBUI_TEMPLATES[2])}
+                  onClick={() => onSelectTemplate(heroTemplate)}
                   className="group relative flex items-center justify-center w-full cursor-pointer overflow-hidden"
-                  aria-label="Abrir plantilla Galería Continua en el estudio"
+                  aria-label={`Abrir plantilla ${heroTemplate.name} en el estudio`}
                 >
                   <div className="flex items-stretch transition-transform duration-300 ease-out group-hover:scale-[1.015]">
                     <div className="shadow-[0_12px_32px_rgba(20,20,19,0.08)]">
@@ -207,10 +209,10 @@ export function LandingPage({
                 </button>
 
                 <div className="mt-5 pt-4 border-t border-[#DCD7CD] flex items-center justify-between text-xs text-[#6E6D6A]">
-                  <span>Galería Continua · Corte exacto al exportar</span>
+                  <span>{heroTemplate.name} · Corte exacto al exportar</span>
                   <button
                     type="button"
-                    onClick={() => onSelectTemplate(SHIBUI_TEMPLATES[2])}
+                    onClick={() => onSelectTemplate(heroTemplate)}
                     className="inline-flex items-center gap-1 text-[#141413] font-medium hover:text-[#C84B31] transition-colors cursor-pointer"
                   >
                     <span>Probar en estudio</span>
@@ -232,8 +234,8 @@ export function LandingPage({
               <p className="text-xs text-[#6E6D6A] mt-1">Continuidad entre diapositivas</p>
             </div>
             <div>
-              <p className="text-[#141413] font-medium">28 plantillas</p>
-              <p className="text-xs text-[#6E6D6A] mt-1">12 gratuitas · 16 colección Pro</p>
+              <p className="text-[#141413] font-medium">14 plantillas</p>
+              <p className="text-xs text-[#6E6D6A] mt-1">7 gratuitas · 7 colección Pro</p>
             </div>
             <div>
               <p className="text-[#141413] font-medium">Modo Invitado Free</p>
@@ -369,9 +371,8 @@ export function LandingPage({
                 const isStory = template.format === '9:16';
                 const cardWidth = isStory ? 148 : 196;
                 const isPanoramic =
-                  template.id === 'galeria-continua' ||
-                  template.id === 'cronica-fotografica' ||
-                  template.id === 'moodboard-estilo-de-vida';
+                  template.id === 'tablero-continuo' ||
+                  template.id === 'estudio-de-luz';
                 const isLocked = Boolean(template.isPro && !isProUser);
 
                 return (
@@ -481,7 +482,7 @@ export function LandingPage({
                   </p>
                   <ul className="space-y-2.5 text-sm text-[#2A2927]">
                     {[
-                      '12 plantillas gratuitas (editorial, personal, viajes y negocios)',
+                      '7 plantillas gratuitas (una por cada categoría editorial)',
                       'Lienzo en blanco 4:5 y 9:16',
                       'Editor panorámico con vista previa de Instagram',
                       'Guardado automático local en el navegador',
@@ -516,7 +517,7 @@ export function LandingPage({
                   </p>
                   <ul className="space-y-2.5 text-sm text-[#141413]">
                     {[
-                      'Las 28 plantillas editoriales completas',
+                      'Las 14 plantillas curadas (colección completa 4:5 y 9:16)',
                       'Kit de Marca guardado (paleta, tipografía y @usuario)',
                       'Exportación PNG 2x Retina y JPG optimizado sin marca de agua',
                       'Subida directa de imágenes en Cloudinary',

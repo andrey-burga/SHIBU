@@ -790,7 +790,7 @@ export function StudioPage({ initialProject, onBackHome }: StudioPageProps) {
   };
 
   return (
-    <div className="h-screen w-screen flex flex-col overflow-hidden bg-[#F6F4F0] text-[#141413]">
+    <div className="fixed inset-0 h-[100dvh] w-screen flex flex-col overflow-hidden bg-[#F6F4F0] text-[#141413]">
       <StudioTopbar
         title={project.title}
         onTitleChange={(title) => commitChange((prev) => ({ ...prev, title }))}
@@ -952,7 +952,7 @@ export function StudioPage({ initialProject, onBackHome }: StudioPageProps) {
       {/* Hidden offscreen native-resolution (1080×H) export stage */}
       <div
         aria-hidden="true"
-        className="fixed top-0 left-[-99999px] pointer-events-none opacity-100"
+        className="fixed top-0 left-[-99999px] w-[1px] h-[1px] overflow-hidden pointer-events-none opacity-100"
       >
         {project.slides.map((slide, idx) => (
           <SlideContent

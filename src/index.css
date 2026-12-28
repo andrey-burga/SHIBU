@@ -6,6 +6,7 @@
   --font-instrument: "Instrument Serif", Georgia, serif;
   --font-cormorant: "Cormorant Garamond", Georgia, serif;
   --font-mono: "IBM Plex Mono", ui-monospace, monospace;
+  --font-hand: "Caveat", cursive;
 
   --color-shibui-bg: #F6F4F0;
   --color-shibui-paper: #FAF9F6;
@@ -129,7 +130,11 @@
 }
 
 .shibui-view-enter {
-  animation: shibui-fade-up 420ms cubic-bezier(0.22, 1, 0.36, 1) both;
+  animation: shibui-fade-up 420ms cubic-bezier(0.22, 1, 0.36, 1) backwards;
+}
+
+.shibui-studio-enter {
+  animation: shibui-fade-in 240ms cubic-bezier(0.22, 1, 0.36, 1) backwards;
 }
 
 .shibui-stagger {

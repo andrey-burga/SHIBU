@@ -83,6 +83,10 @@ function getElementSummary(el: CanvasElement): string {
     };
     return map[el.shape];
   }
+  if (el.variant === 'washi-tape') return 'Cinta washi';
+  if (el.variant === 'doodle-arrow') return 'Flecha curva';
+  if (el.variant === 'doodle-star') return 'Estrellita';
+  if (el.variant === 'doodle-heart') return 'Corazón';
   return el.label || 'Etiqueta';
 }
 
@@ -760,6 +764,77 @@ function ImageInspectorSection({
         />
       </label>
 
+      <div>
+        <span className="text-[11px] text-[#6E6D6A] block mb-1.5">Marco fotográfico</span>
+        <div className="grid grid-cols-3 gap-1">
+          {(
+            [
+              ['none', 'Limpio'],
+              ['polaroid', 'Polaroid'],
+              ['print', 'Impresión'],
+            ] as const
+          ).map(([val, label]) => {
+            const active = (el.frameStyle || 'none') === val;
+            return (
+              <button
+                key={val}
+                type="button"
+                onClick={() => onChange({ frameStyle: val })}
+                className={`py-1.5 text-[11px] border transition-colors cursor-pointer ${
+                  active
+                    ? 'bg-[#141413] text-[#FAF9F6] border-[#141413]'
+                    : 'bg-[#FAF9F6] text-[#141413] border-[#E5E2DC] hover:border-[#141413]'
+                }`}
+              >
+                {label}
+              </button>
+            );
+          })}
+        </div>
+      </div>
+
+      {el.frameStyle === 'polaroid' && (
+        <label className="block">
+          <span className="text-[11px] text-[#6E6D6A] block mb-1">Pie de foto Polaroid</span>
+          <input
+            type="text"
+            value={el.polaroidCaption || ''}
+            onChange={(e) => onChange({ polaroidCaption: e.target.value })}
+            placeholder="ej. domingo de luz cálida..."
+            className="w-full px-2.5 py-1.5 text-xs border border-[#E5E2DC] bg-[#FAF9F6] text-[#141413] focus:outline-none focus:border-[#141413]"
+          />
+        </label>
+      )}
+
+      <div>
+        <span className="text-[11px] text-[#6E6D6A] block mb-1.5">Sombra de capa</span>
+        <div className="grid grid-cols-3 gap-1">
+          {(
+            [
+              ['none', 'Ninguna'],
+              ['soft', 'Suave'],
+              ['deep', 'Profunda'],
+            ] as const
+          ).map(([val, label]) => {
+            const active = (el.shadow || 'none') === val;
+            return (
+              <button
+                key={val}
+                type="button"
+                onClick={() => onChange({ shadow: val })}
+                className={`py-1.5 text-[11px] border transition-colors cursor-pointer ${
+                  active
+                    ? 'bg-[#141413] text-[#FAF9F6] border-[#141413]'
+                    : 'bg-[#FAF9F6] text-[#141413] border-[#E5E2DC] hover:border-[#141413]'
+                }`}
+              >
+                {label}
+              </button>
+            );
+          })}
+        </div>
+      </div>
+
       <label className="flex items-center justify-between text-xs text-[#141413] cursor-pointer">
         <span>Escala de grises editorial</span>
         <input
@@ -767,6 +842,22 @@ function ImageInspectorSection({
           checked={Boolean(el.grayscale)}
           onChange={(e) => onChange({ grayscale: e.target.checked })}
           className="w-4 h-4 accent-[#141413] cursor-pointer"
+        />
+      </label>
+
+      <label className="block">
+        <div className="flex justify-between text-[11px] text-[#6E6D6A] mb-1">
+          <span>Tono cálido (sepia)</span>
+          <span className="font-mono tabular-nums text-[#141413]">{el.sepia || 0}%</span>
+        </div>
+        <input
+          type="range"
+          min={0}
+          max={80}
+          step={5}
+          value={el.sepia || 0}
+          onChange={(e) => onChange({ sepia: Number(e.target.value) })}
+          className="w-full accent-[#141413] cursor-pointer"
         />
       </label>
 
@@ -886,6 +977,61 @@ function StickerInspectorSection({
   el: StickerElement;
   onChange: (patch: Partial<StickerElement>) => void;
 }) {
+  const isDoodle =
+    el.variant === 'doodle-arrow' ||
+    el.variant === 'doodle-star' ||
+    el.variant === 'doodle-heart';
+  const isTape = el.variant === 'washi-tape';
+
+  if (isTape) {
+    return (
+      <div className="space-y-3.5 border-t border-[#E5E2DC] pt-4">
+        <span className="text-[11px] text-[#6E6D6A] block">Tono de cinta adhesiva</span>
+        <div className="grid grid-cols-4 gap-1.5">
+          {[
+            { label: 'Blanco', color: 'rgba(255,255,255,0.48)' },
+            { label: 'Crema', color: 'rgba(232,223,205,0.58)' },
+            { label: 'Kraft', color: 'rgba(196,176,148,0.52)' },
+            { label: 'Terracota', color: 'rgba(200,75,49,0.28)' },
+          ].map((preset) => (
+            <button
+              key={preset.label}
+              type="button"
+              onClick={() => onChange({ backgroundColor: preset.color })}
+              className="py-2 text-[10px] border border-[#D4D0C8] hover:border-[#141413] text-[#141413] cursor-pointer"
+              style={{ backgroundColor: preset.color }}
+            >
+              {preset.label}
+            </button>
+          ))}
+        </div>
+      </div>
+    );
+  }
+
+  if (isDoodle) {
+    return (
+      <div className="space-y-3.5 border-t border-[#E5E2DC] pt-4">
+        <span className="text-[11px] text-[#6E6D6A] block mb-1.5">Color del trazo</span>
+        <div className="grid grid-cols-6 gap-1.5">
+          {EDITORIAL_SWATCHES.map((swatch) => (
+            <button
+              key={swatch}
+              type="button"
+              onClick={() => onChange({ color: swatch })}
+              className={`h-6 border cursor-pointer ${
+                el.color.toLowerCase() === swatch.toLowerCase()
+                  ? 'border-[#C84B31] ring-1 ring-[#C84B31]'
+                  : 'border-[#D4D0C8]'
+              }`}
+              style={{ backgroundColor: swatch }}
+            />
+          ))}
+        </div>
+      </div>
+    );
+  }
+
   return (
     <div className="space-y-3.5 border-t border-[#E5E2DC] pt-4">
       <label className="block">

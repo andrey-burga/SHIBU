@@ -33,12 +33,25 @@ export type FontFamilyOption =
   | 'Instrument Serif'
   | 'Cormorant Garamond'
   | 'Plus Jakarta Sans'
-  | 'IBM Plex Mono';
+  | 'IBM Plex Mono'
+  | 'Caveat';
 
 export type TextAlign = 'left' | 'center' | 'right';
 export type ElementType = 'text' | 'image' | 'shape' | 'sticker';
 export type ShapeVariant = 'rect' | 'circle' | 'line-h' | 'line-v' | 'frame';
-export type StickerVariant = 'page-num' | 'swipe-arrow' | 'badge' | 'index-rule' | 'stamp';
+export type StickerVariant =
+  | 'page-num'
+  | 'swipe-arrow'
+  | 'badge'
+  | 'index-rule'
+  | 'stamp'
+  | 'washi-tape'
+  | 'doodle-arrow'
+  | 'doodle-star'
+  | 'doodle-heart';
+
+export type ImageFrameStyle = 'none' | 'polaroid' | 'print';
+export type ImageShadowStyle = 'none' | 'soft' | 'deep';
 
 export interface BaseElement {
   id: string;
@@ -78,6 +91,12 @@ export interface ImageElement extends BaseElement {
   borderRadius: number;
   grayscale?: boolean;
   contrast?: number;
+  sepia?: number;
+  brightness?: number;
+  frameStyle?: ImageFrameStyle;
+  polaroidCaption?: string;
+  captionFont?: FontFamilyOption;
+  shadow?: ImageShadowStyle;
 }
 
 export interface ShapeElement extends BaseElement {
@@ -135,23 +154,23 @@ export interface CarouselProject {
 }
 
 export type TemplateCategory =
-  | 'Personal'
-  | 'Viajes'
+  | 'Scrapbook'
+  | 'Cuadrícula'
+  | 'Moodboard'
+  | 'Polaroid'
   | 'Editorial'
-  | 'Fotografía'
-  | 'Negocios'
-  | 'Storytelling'
-  | 'Historias';
+  | 'Superpuesto'
+  | 'Moda y belleza';
 
 export const TEMPLATE_CATEGORIES: ('Todas' | TemplateCategory)[] = [
   'Todas',
-  'Personal',
-  'Viajes',
+  'Scrapbook',
+  'Cuadrícula',
+  'Moodboard',
+  'Polaroid',
   'Editorial',
-  'Fotografía',
-  'Negocios',
-  'Storytelling',
-  'Historias',
+  'Superpuesto',
+  'Moda y belleza',
 ];
 
 export interface TemplateDefinition {
@@ -173,12 +192,12 @@ export type AppRoute = 'landing' | 'studio';
 
 export const EDITORIAL_SWATCHES = [
   '#FAF9F6',
-  '#F6F4F0',
-  '#ECE8E0',
+  '#EFECE6',
+  '#E8E3D9',
   '#DFD9CE',
   '#FFFFFF',
   '#141413',
-  '#232220',
+  '#1C1A18',
   '#3A3835',
   '#6E6D6A',
   '#C84B31',
@@ -192,4 +211,5 @@ export const FONT_OPTIONS: { value: FontFamilyOption; label: string; group: stri
   { value: 'Cormorant Garamond', label: 'Cormorant Garamond', group: 'Serif clásica' },
   { value: 'Plus Jakarta Sans', label: 'Plus Jakarta Sans', group: 'Sans moderna' },
   { value: 'IBM Plex Mono', label: 'IBM Plex Mono', group: 'Monospace' },
+  { value: 'Caveat', label: 'Caveat', group: 'Manuscrita' },
 ];

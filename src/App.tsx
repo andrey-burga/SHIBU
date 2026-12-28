@@ -60,6 +60,25 @@ function AppShell() {
     return () => window.removeEventListener('popstate', handlePopState);
   }, []);
 
+  useEffect(() => {
+    const html = document.documentElement;
+    const body = document.body;
+    if (route === 'studio') {
+      html.style.overflow = 'hidden';
+      body.style.overflow = 'hidden';
+      body.style.height = '100%';
+    } else {
+      html.style.overflow = '';
+      body.style.overflow = '';
+      body.style.height = '';
+    }
+    return () => {
+      html.style.overflow = '';
+      body.style.overflow = '';
+      body.style.height = '';
+    };
+  }, [route]);
+
   const handleOpenStudio = useCallback(() => {
     const existing = loadGuestProject();
     if (existing) {
@@ -110,7 +129,7 @@ function AppShell() {
 
   if (route === 'studio') {
     return (
-      <div key="route-studio" className="shibui-view-enter">
+      <div key="route-studio" className="shibui-studio-enter">
         <StudioPage
           key={activeProject.id}
           initialProject={activeProject}

@@ -186,7 +186,7 @@ export function StudioLeftPanel({
   };
 
   return (
-    <aside className="flex shrink-0 border-r border-[#E5E2DC] bg-[#FFFFFF] z-20">
+    <aside className="flex shrink-0 min-h-0 overflow-hidden border-r border-[#E5E2DC] bg-[#FFFFFF] z-20">
       {/* Vertical icon rail */}
       <nav
         aria-label="Herramientas del estudio"
@@ -240,7 +240,7 @@ export function StudioLeftPanel({
       {!collapsed && (
       <div
         key={activeTab}
-        className="shibui-panel-enter w-[264px] xl:w-[280px] overflow-y-auto shibui-scroll p-4 flex flex-col gap-5"
+        className="shibui-panel-enter w-[264px] xl:w-[280px] min-h-0 overflow-y-auto shibui-scroll p-4 flex flex-col gap-5"
       >
         {activeTab === 'templates' && (
           <>
@@ -547,6 +547,41 @@ export function StudioLeftPanel({
                 NOTA / PIE DE PÁGINA
               </div>
               <div className="text-[11px] text-[#6E6D6A] mt-1">IBM Plex Mono · 22 px</div>
+            </button>
+            <button
+              type="button"
+              onClick={() =>
+                onAddElement({
+                  id: createId('el'),
+                  slideId,
+                  type: 'text',
+                  content: 'Nota al margen,\ndomingo tranquilo.',
+                  fontFamily: 'Caveat',
+                  fontSize: 58,
+                  fontWeight: 500,
+                  fontStyle: 'normal',
+                  color: '#C84B31',
+                  textAlign: 'left',
+                  lineHeight: 1.05,
+                  letterSpacing: 0,
+                  x: 120,
+                  y: 620,
+                  width: 520,
+                  height: 150,
+                  rotation: -3,
+                  opacity: 1,
+                  zIndex: nextZ,
+                })
+              }
+              className="w-full text-left p-3.5 border border-[#E5E2DC] bg-[#FAF9F6] hover:border-[#141413] transition-colors cursor-pointer"
+            >
+              <div
+                className="text-2xl text-[#141413] leading-none"
+                style={{ fontFamily: '"Caveat", cursive' }}
+              >
+                Nota manuscrita
+              </div>
+              <div className="text-[11px] text-[#6E6D6A] mt-1">Caveat · 58 px</div>
             </button>
           </div>
         )}
@@ -979,6 +1014,138 @@ export function StudioLeftPanel({
                 >
                   <span className="text-xs text-[#141413]">Cabecera doble</span>
                   <span className="text-[11px] text-[#6E6D6A]">Encabezado</span>
+                </button>
+              </div>
+            </div>
+
+            <div className="border-t border-[#E5E2DC] pt-4">
+              <h2 className="text-xs font-semibold text-[#141413] mb-3">
+                Collage y detalles orgánicos
+              </h2>
+              <div className="grid grid-cols-2 gap-2">
+                <button
+                  type="button"
+                  onClick={() =>
+                    onAddElement({
+                      id: createId('el'),
+                      slideId,
+                      type: 'sticker',
+                      variant: 'washi-tape',
+                      label: 'Cinta washi',
+                      color: '#141413',
+                      backgroundColor: 'rgba(255,255,255,0.48)',
+                      fontSize: 18,
+                      fontFamily: 'Plus Jakarta Sans',
+                      x: 420,
+                      y: 220,
+                      width: 240,
+                      height: 58,
+                      rotation: -4,
+                      opacity: 0.92,
+                      zIndex: nextZ,
+                    })
+                  }
+                  className="p-3 border border-[#E5E2DC] bg-[#EFECE6] hover:border-[#141413] flex flex-col items-center gap-2 transition-colors cursor-pointer"
+                >
+                  <div
+                    className="w-14 h-4 -rotate-3"
+                    style={{
+                      backgroundColor: 'rgba(255,255,255,0.65)',
+                      boxShadow: '0 2px 6px rgba(20,20,19,0.1)',
+                    }}
+                  />
+                  <span className="text-[11px] text-[#141413]">Washi tape</span>
+                </button>
+
+                <button
+                  type="button"
+                  onClick={() =>
+                    onAddElement({
+                      id: createId('el'),
+                      slideId,
+                      type: 'sticker',
+                      variant: 'doodle-arrow',
+                      label: 'Flecha curva',
+                      color: defaultInk,
+                      backgroundColor: 'transparent',
+                      fontSize: 20,
+                      fontFamily: 'Caveat',
+                      x: 440,
+                      y: 420,
+                      width: 140,
+                      height: 84,
+                      rotation: 0,
+                      opacity: 0.85,
+                      zIndex: nextZ,
+                    })
+                  }
+                  className="p-3 border border-[#E5E2DC] bg-[#FAF9F6] hover:border-[#141413] flex flex-col items-center gap-2 transition-colors cursor-pointer"
+                >
+                  <svg viewBox="0 0 120 72" className="w-10 h-6" fill="none">
+                    <path d="M6 56C22 18 68 8 110 26" stroke="#141413" strokeWidth="5" strokeLinecap="round" />
+                    <path d="M95 14L112 27L93 36" stroke="#141413" strokeWidth="5" strokeLinecap="round" strokeLinejoin="round" />
+                  </svg>
+                  <span className="text-[11px] text-[#141413]">Flecha curva</span>
+                </button>
+
+                <button
+                  type="button"
+                  onClick={() =>
+                    onAddElement({
+                      id: createId('el'),
+                      slideId,
+                      type: 'sticker',
+                      variant: 'doodle-star',
+                      label: 'Estrella',
+                      color: '#C84B31',
+                      backgroundColor: 'transparent',
+                      fontSize: 20,
+                      fontFamily: 'Caveat',
+                      x: 490,
+                      y: 320,
+                      width: 72,
+                      height: 72,
+                      rotation: 8,
+                      opacity: 0.9,
+                      zIndex: nextZ,
+                    })
+                  }
+                  className="p-3 border border-[#E5E2DC] bg-[#FAF9F6] hover:border-[#141413] flex flex-col items-center gap-2 transition-colors cursor-pointer"
+                >
+                  <svg viewBox="0 0 64 64" className="w-6 h-6" fill="none">
+                    <path d="M32 6C34 22 42 30 58 32C42 34 34 42 32 58C30 42 22 34 6 32C22 30 30 22 32 6Z" stroke="#141413" strokeWidth="3.5" strokeLinecap="round" strokeLinejoin="round" />
+                  </svg>
+                  <span className="text-[11px] text-[#141413]">Estrellita</span>
+                </button>
+
+                <button
+                  type="button"
+                  onClick={() =>
+                    onAddElement({
+                      id: createId('el'),
+                      slideId,
+                      type: 'sticker',
+                      variant: 'doodle-heart',
+                      label: 'Corazón',
+                      color: defaultInk,
+                      backgroundColor: 'transparent',
+                      fontSize: 20,
+                      fontFamily: 'Caveat',
+                      x: 490,
+                      y: 520,
+                      width: 72,
+                      height: 68,
+                      rotation: -6,
+                      opacity: 0.85,
+                      zIndex: nextZ,
+                    })
+                  }
+                  className="p-3 border border-[#E5E2DC] bg-[#FAF9F6] hover:border-[#141413] flex flex-col items-center gap-2 transition-colors cursor-pointer"
+                >
+                  <svg viewBox="0 0 64 60" className="w-6 h-6" fill="none">
+                    <path d="M32 52C28 48 8 34 8 20C8 12 14 7 21 7C26 7 30 10 32 15C34 10 38 7 43 7C50 7 56 12 56 20C56 34 36 48 32 52Z" stroke="#141413" strokeWidth="3.5" strokeLinecap="round" strokeLinejoin="round" />
+                  </svg>
+                  <span className="text-[11px] text-[#141413]">Corazón</span>
                 </button>
               </div>
             </div>

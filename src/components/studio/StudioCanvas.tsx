@@ -339,7 +339,7 @@ export function StudioCanvas({
 
   return (
     <main
-      className="flex-1 min-w-0 overflow-auto shibui-scroll bg-[#EAE6DE] relative flex items-start px-12 sm:px-16 py-12 md:py-14"
+      className="flex-1 min-w-0 min-h-0 overflow-auto shibui-scroll bg-[#EAE6DE] relative flex items-start px-12 sm:px-16 py-12 md:py-14"
       onPointerDown={() => {
         setEditingTextId(null);
         onSelectElement(null);
