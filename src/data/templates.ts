@@ -9,6 +9,10 @@ import {
   SHIBUI_EXTRA_FREE_TEMPLATES,
   SHIBUI_EXTRA_PRO_TEMPLATES,
 } from './extraTemplates';
+import {
+  SHIBUI_WELLNESS_FREE_TEMPLATES,
+  SHIBUI_WELLNESS_PRO_TEMPLATES,
+} from './wellnessTemplates';
 
 const IMG_ARCH = '/src/assets/images/shibui_arch_light_1798241948069.jpg';
 const IMG_CERAMICS = '/src/assets/images/shibui_ceramics_still_1798241948420.jpg';
@@ -1951,7 +1955,9 @@ export const SHIBUI_TEMPLATES: TemplateDefinition[] = [
   },
   ...SHIBUI_LIFESTYLE_FREE_TEMPLATES,
   ...SHIBUI_EXTRA_FREE_TEMPLATES,
+  ...SHIBUI_WELLNESS_FREE_TEMPLATES,
   ...SHIBUI_PRO_TEMPLATES,
   ...SHIBUI_LIFESTYLE_PRO_TEMPLATES,
   ...SHIBUI_EXTRA_PRO_TEMPLATES,
+  ...SHIBUI_WELLNESS_PRO_TEMPLATES,
 ];

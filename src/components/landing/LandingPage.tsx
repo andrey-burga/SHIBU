@@ -43,6 +43,33 @@ const ESSENCES = [
   },
 ];
 
+const WORKFLOW_STEPS = [
+  {
+    index: '01',
+    title: 'Elige o empieza en blanco',
+    description: 'Parte de una plantilla editorial 4:5 o 9:16 o abre un lienzo limpio en segundos.',
+  },
+  {
+    index: '02',
+    title: 'Reemplaza fotos con un clic',
+    description: 'Arrastra tus imágenes encima sin mover la composición ni romper la retícula.',
+  },
+  {
+    index: '03',
+    title: 'Exporta en ZIP listo para IG',
+    description: 'Cada diapositiva se corta al píxel exacto conservando la continuidad panorámica.',
+  },
+];
+
+const FEATURED_TEMPLATE_IDS = [
+  'photo-dump-semana',
+  'diario-de-viaje',
+  'rutina-entrenamiento-gym',
+  'moodboard-estilo-de-vida',
+  'caso-exito-testimonio',
+  'guia-ciudad-24h',
+];
+
 export function LandingPage({
   onOpenStudio,
   onStartBlank,
@@ -67,8 +94,13 @@ export function LandingPage({
   }, []);
 
   const filteredTemplates = useMemo(() => {
-    if (selectedCategory === 'Todas') return SHIBUI_TEMPLATES;
-    return SHIBUI_TEMPLATES.filter((t) => t.category === selectedCategory);
+    if (selectedCategory === 'Todas') {
+      const curated = FEATURED_TEMPLATE_IDS.map((id) =>
+        SHIBUI_TEMPLATES.find((t) => t.id === id)
+      ).filter((t): t is TemplateDefinition => Boolean(t));
+      return curated.length > 0 ? curated.slice(0, 6) : SHIBUI_TEMPLATES.slice(0, 6);
+    }
+    return SHIBUI_TEMPLATES.filter((t) => t.category === selectedCategory).slice(0, 6);
   }, [selectedCategory]);
 
   const heroProject = previewProjects['galeria-continua'];
@@ -200,12 +232,49 @@ export function LandingPage({
               <p className="text-xs text-[#6E6D6A] mt-1">Continuidad entre diapositivas</p>
             </div>
             <div>
-              <p className="text-[#141413] font-medium">24 plantillas</p>
-              <p className="text-xs text-[#6E6D6A] mt-1">10 gratuitas · 14 colección Pro</p>
+              <p className="text-[#141413] font-medium">28 plantillas</p>
+              <p className="text-xs text-[#6E6D6A] mt-1">12 gratuitas · 16 colección Pro</p>
             </div>
             <div>
               <p className="text-[#141413] font-medium">Modo Invitado Free</p>
               <p className="text-xs text-[#6E6D6A] mt-1">Sin registro · Guardado local</p>
+            </div>
+          </div>
+        </section>
+
+        {/* Editorial trust callout strip */}
+        <section
+          aria-label="Ventajas principales"
+          className="border-t border-b border-[#E5E2DC] bg-[#141413] text-[#FAF9F6]"
+        >
+          <div className="max-w-[1280px] mx-auto px-6 md:px-10 py-5 flex flex-wrap items-center justify-center md:justify-between gap-x-8 gap-y-2 text-[11px] sm:text-xs font-mono tracking-[0.08em] uppercase text-[#EAE6DE]">
+            <span>Sin registros obligatorios</span>
+            <span className="hidden md:inline text-[#C84B31]" aria-hidden="true">·</span>
+            <span>Autoguardado local</span>
+            <span className="hidden md:inline text-[#C84B31]" aria-hidden="true">·</span>
+            <span>Continuidad panorámica real</span>
+          </div>
+        </section>
+
+        {/* 3-Step Workflow */}
+        <section className="bg-[#FAF9F6] border-b border-[#E5E2DC]">
+          <div className="max-w-[1280px] mx-auto px-6 md:px-10 py-14 md:py-20">
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-10 md:gap-12">
+              {WORKFLOW_STEPS.map((step) => (
+                <div key={step.index} className="flex items-start gap-5">
+                  <span className="font-editorial text-[44px] md:text-[52px] leading-none font-normal text-[#C84B31] tabular-nums shrink-0 -mt-1">
+                    {step.index}
+                  </span>
+                  <div className="min-w-0">
+                    <h3 className="font-editorial text-xl md:text-2xl font-medium text-[#141413] leading-snug mb-1.5">
+                      {step.title}
+                    </h3>
+                    <p className="text-sm leading-relaxed text-[#6E6D6A]">
+                      {step.description}
+                    </p>
+                  </div>
+                </div>
+              ))}
             </div>
           </div>
         </section>
@@ -301,7 +370,8 @@ export function LandingPage({
                 const cardWidth = isStory ? 148 : 196;
                 const isPanoramic =
                   template.id === 'galeria-continua' ||
-                  template.id === 'cronica-fotografica';
+                  template.id === 'cronica-fotografica' ||
+                  template.id === 'moodboard-estilo-de-vida';
                 const isLocked = Boolean(template.isPro && !isProUser);
 
                 return (
@@ -371,6 +441,17 @@ export function LandingPage({
                 );
               })}
             </div>
+
+            <div className="mt-12 pt-8 border-t border-[#E5E2DC] flex justify-center">
+              <button
+                type="button"
+                onClick={onOpenStudio}
+                className="inline-flex items-center gap-2.5 px-7 py-3.5 border border-[#141413] bg-transparent text-[#141413] text-sm font-medium hover:bg-[#141413] hover:text-[#FAF9F6] transition-colors cursor-pointer whitespace-nowrap"
+              >
+                <span>Explorar las {SHIBUI_TEMPLATES.length} plantillas en el Estudio</span>
+                <ArrowRight className="w-4 h-4" strokeWidth={1.75} />
+              </button>
+            </div>
           </div>
         </section>
 
@@ -400,7 +481,7 @@ export function LandingPage({
                   </p>
                   <ul className="space-y-2.5 text-sm text-[#2A2927]">
                     {[
-                      '10 plantillas gratuitas (editorial, personal, viajes y negocios)',
+                      '12 plantillas gratuitas (editorial, personal, viajes y negocios)',
                       'Lienzo en blanco 4:5 y 9:16',
                       'Editor panorámico con vista previa de Instagram',
                       'Guardado automático local en el navegador',
@@ -435,7 +516,7 @@ export function LandingPage({
                   </p>
                   <ul className="space-y-2.5 text-sm text-[#141413]">
                     {[
-                      'Las 24 plantillas editoriales completas',
+                      'Las 28 plantillas editoriales completas',
                       'Kit de Marca guardado (paleta, tipografía y @usuario)',
                       'Exportación PNG 2x Retina y JPG optimizado sin marca de agua',
                       'Subida directa de imágenes en Cloudinary',
