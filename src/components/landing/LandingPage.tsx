@@ -64,7 +64,7 @@ const WORKFLOW_STEPS = [
 const FEATURED_TEMPLATE_IDS = [
   'photo-dump-semana',
   'diario-de-viaje',
-  'rutina-entrenamiento-gym',
+  'post-entreno-gym-dump',
   'moodboard-estilo-de-vida',
   'caso-exito-testimonio',
   'guia-ciudad-24h',

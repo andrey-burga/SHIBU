@@ -8,9 +8,16 @@ import { SHIBUI_TEMPLATES } from './data/templates';
 import type { AppRoute, CarouselProject, TemplateDefinition } from './types/shibui';
 import { loadGuestProject, saveGuestProject } from './utils/storage';
 
+type AppPath = '/' | '/studio';
+
+function pathToRoute(pathname: string): AppRoute {
+  const normalized = pathname.replace(/\/+$/, '') || '/';
+  return normalized === '/studio' ? 'studio' : 'landing';
+}
+
 function readInitialRoute(): AppRoute {
-  if (typeof window !== 'undefined' && window.location.pathname === '/studio') {
-    return 'studio';
+  if (typeof window !== 'undefined') {
+    return pathToRoute(window.location.pathname);
   }
   return 'landing';
 }
@@ -30,15 +37,17 @@ function AppShell() {
   const [proModalOpen, setProModalOpen] = useState(false);
   const [lockedTemplate, setLockedTemplate] = useState<TemplateDefinition | null>(null);
 
-  const navigate = useCallback((next: AppRoute) => {
-    setRoute(next);
-    const targetPath = next === 'studio' ? '/studio' : '/';
-    if (window.location.pathname !== targetPath) {
-      window.history.pushState({}, '', targetPath);
+  const navigate = useCallback((path: AppPath) => {
+    if (typeof window !== 'undefined' && window.location.pathname !== path) {
+      window.history.pushState({}, '', path);
     }
-    if (next === 'landing') {
+    const nextRoute = pathToRoute(path);
+    setRoute(nextRoute);
+    if (nextRoute === 'landing') {
       setSavedDraft(loadGuestProject());
-      window.scrollTo({ top: 0 });
+    }
+    if (typeof window !== 'undefined') {
+      window.scrollTo({ top: 0, behavior: 'instant' as ScrollBehavior });
     }
   }, []);
 
@@ -51,7 +60,7 @@ function AppShell() {
     return () => window.removeEventListener('popstate', handlePopState);
   }, []);
 
-  const handleOpenStudio = () => {
+  const handleOpenStudio = useCallback(() => {
     const existing = loadGuestProject();
     if (existing) {
       setActiveProject(existing);
@@ -60,38 +69,44 @@ function AppShell() {
       setActiveProject(fresh);
       saveGuestProject(fresh);
     }
-    navigate('studio');
-  };
+    navigate('/studio');
+  }, [navigate]);
 
-  const handleResumeDraft = () => {
+  const handleResumeDraft = useCallback(() => {
     const existing = loadGuestProject();
     if (existing) {
       setActiveProject(existing);
     }
-    navigate('studio');
-  };
+    navigate('/studio');
+  }, [navigate]);
 
-  const handleStartBlank = () => {
+  const handleStartBlank = useCallback(() => {
     const blank = createBlankProject('4:5');
     setActiveProject(blank);
-    navigate('studio');
-  };
+    navigate('/studio');
+  }, [navigate]);
 
-  const openTemplateInStudio = (template: TemplateDefinition) => {
-    const fresh = template.createProject();
-    setActiveProject(fresh);
-    saveGuestProject(fresh);
-    navigate('studio');
-  };
+  const openTemplateInStudio = useCallback(
+    (template: TemplateDefinition) => {
+      const fresh = template.createProject();
+      setActiveProject(fresh);
+      saveGuestProject(fresh);
+      navigate('/studio');
+    },
+    [navigate]
+  );
 
-  const handleSelectTemplate = (template: TemplateDefinition) => {
-    if (template.isPro && !isProUser) {
-      setLockedTemplate(template);
-      setProModalOpen(true);
-      return;
-    }
-    openTemplateInStudio(template);
-  };
+  const handleSelectTemplate = useCallback(
+    (template: TemplateDefinition) => {
+      if (template.isPro && !isProUser) {
+        setLockedTemplate(template);
+        setProModalOpen(true);
+        return;
+      }
+      openTemplateInStudio(template);
+    },
+    [isProUser, openTemplateInStudio]
+  );
 
   if (route === 'studio') {
     return (
@@ -99,7 +114,7 @@ function AppShell() {
         <StudioPage
           key={activeProject.id}
           initialProject={activeProject}
-          onBackHome={() => navigate('landing')}
+          onBackHome={() => navigate('/')}
         />
       </div>
     );
